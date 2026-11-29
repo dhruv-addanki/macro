@@ -1,6 +1,6 @@
 # Photo And Voice Meal Context
 
-Implemented on `codex/photo-voice-context`, based on the separately preserved UI redesign commit `c48ba53` on `codex/figma-ui-redesign`. The feature PR targets that branch so it does not silently fold the earlier redesign into the photo-context diff. Neither branch is merged by this work.
+[PR #2](https://github.com/dhruv-addanki/macro/pull/2) brings the photo and voice feature and its SwiftUI redesign baseline (`c48ba53`) into `master`.
 
 ## Preview
 
@@ -50,12 +50,11 @@ OpenAI receives native Responses `input_image` blocks with high detail, not base
 
 No new production environment variables or API keys are required. The existing interpretation model must support image input. The current configured `gpt-6-luna`/`xhigh` passed the synthetic vision checks below.
 
-1. Review/merge the preserved UI baseline and this feature, or explicitly retarget/rebase the stacked PR after the baseline reaches `master`.
-2. Package, smoke-test, and explicitly deploy the photo-aware API using the existing hosted-API instructions. The hosted service is a curated local-source upload, not a GitHub autodeploy.
-3. Only after that deployment succeeds, build/install the photo-aware app in place with the same bundle ID and signing team. Do not uninstall or clear the user's diary/Keychain. Old text-only clients remain compatible with the new server.
-4. Check camera authorization/capture, real photo-library selection, voice transcription followed by explicit Send, and a combined estimate on an unlocked physical phone. Do not use a live Device Hub screen-control session while recording audio.
+1. From `master`, package, smoke-test, and explicitly deploy the photo-aware API using the existing hosted-API instructions. The hosted service is a curated local-source upload, not a GitHub autodeploy.
+2. Only after that deployment succeeds, build/install the photo-aware app in place with the same bundle ID and signing team. Do not uninstall or clear the user's diary/Keychain. Old text-only clients remain compatible with the new server.
+3. Check camera authorization/capture, real photo-library selection, voice transcription followed by explicit Send, and a combined estimate on an unlocked physical phone. Do not use a live Device Hub screen-control session while recording audio.
 
-This implementation does not deploy Railway, merge the PR, or replace the installed phone app automatically.
+Merging the code does not deploy Railway or replace the installed phone app.
 
 ## Verification
 

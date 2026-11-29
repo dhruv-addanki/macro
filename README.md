@@ -27,6 +27,8 @@ The legacy Expo app, server-owned diary, database migrations, photo/barcode serv
 
 ## Development
 
+Use `master` as the starting point and pull request target for new work.
+
 Use Node 22+ and Xcode with iOS 26+ support.
 
 ```sh

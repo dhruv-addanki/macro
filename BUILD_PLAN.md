@@ -14,7 +14,7 @@ See [the technical outline](./docs/SWIFT_IMPLEMENTATION_PLAN.md) and [hosted ope
 
 - Home, Progress, Profile, day navigation, goals, expandable meal cards.
 - Voice, typed, and manual logging; corrections, clarification, Undo, and recoverable drafts.
-- Photo context in the same composer: library/camera input, voice-to-editable-text, explicit Send, and protected recoverable photo drafts. Implemented on `codex/photo-voice-context`; not yet deployed or installed. See [feature and rollout](./docs/PHOTO_VOICE_CONTEXT.md).
+- Photo context in the same composer: library/camera input, voice-to-editable-text, explicit Send, and protected recoverable photo drafts. See [feature and rollout](./docs/PHOTO_VOICE_CONTEXT.md).
 - Local persistence, JSON export, and calorie/macro charts.
 - Microphone capture validation and real physical-device recording checks.
 - HTTPS hosting, server-side OpenAI key, per-device Keychain credentials, request limits, persistent daily quota, and bounded retries.
@@ -28,9 +28,9 @@ Railway retirement and its verification status are recorded in [SWIFT_VERIFICATI
 
 ## Next Work
 
-The Figma visual redesign is implemented on `codex/figma-ui-redesign`; see [its implementation and verification record](./docs/design/FIGMA_REDESIGN.md).
+See the [Figma redesign implementation and verification record](./docs/design/FIGMA_REDESIGN.md).
 
-1. Review the stacked photo-context PR, deploy its API before updating the phone app, and verify real camera capture and combined voice/photo logging. Continue visual refinement and everyday physical-device testing.
+1. Deploy the photo-aware API before updating the phone app, then verify real camera capture and combined voice/photo logging. Continue visual refinement and everyday physical-device testing.
 2. Add diary import/restore before relying on JSON export as a complete backup workflow.
 3. Set up durable app distribution/signing, such as TestFlight.
 4. Before public signup, implement appropriate user access/provisioning and usage controls.

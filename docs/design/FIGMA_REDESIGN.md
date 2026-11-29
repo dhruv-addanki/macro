@@ -1,6 +1,6 @@
 # Macro Figma Redesign
 
-Implemented on `codex/figma-ui-redesign`, based on `origin/master` commit `23a04a0`.
+The redesign was implemented in commit `c48ba53`, based on `master` commit `23a04a0`. See [PR #2](https://github.com/dhruv-addanki/macro/pull/2) for integration with the photo and voice composer.
 
 ## Reference And Scope
 
@@ -65,7 +65,7 @@ No live OpenAI request, personal recording upload, backend deployment, schema mi
 
 The final signed build is at `.macro-data/RedesignDevice/Build/Products/Debug-iphoneos/Macro.app`. An in-place install was attempted on the paired iPhone, without uninstalling or clearing the app. CoreDevice could not establish trusted wireless connectivity, so installation and a physical-device recording smoke test are not confirmed. The app can be installed by connecting/unlocking the phone and running the Macro scheme in Xcode. Existing diary and Keychain data must remain intact; no reset is needed.
 
-Xcode was opened to `apps/ios/Macro.xcodeproj`. The app was installed and launched on the 390 pt simulator with isolated visual fixtures. The Simulator GUI application was unavailable in the selected Xcode installation, so the rendered preview above is the immediate visual handoff. Work remains on `codex/figma-ui-redesign`; it has not been merged or pushed. The pre-branch workspace backup stash is preserved.
+Xcode was opened to `apps/ios/Macro.xcodeproj`. The app was installed and launched on the 390 pt simulator with isolated visual fixtures. The Simulator GUI application was unavailable in the selected Xcode installation, so the rendered preview above is the immediate visual handoff. The pre-branch workspace backup stash is preserved.
 
 Reproducible visual launch flags:
 
