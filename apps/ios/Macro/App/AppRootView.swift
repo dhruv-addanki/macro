@@ -4,26 +4,30 @@ struct AppRootView: View {
     @Environment(LocalStore.self) private var store
     @Environment(LoggingController.self) private var logging
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selection = 0
     @State private var selectedDate = DiaryCalendar.key(Date())
     @State private var previousToday = DiaryCalendar.key(Date())
     @State private var undoError: String?
+    @State private var loggingDetent: PresentationDetent = .height(542)
 
     var body: some View {
         @Bindable var logging = logging
         TabView(selection: $selection) {
-            Tab("Home", systemImage: "house", value: 0) {
+            Tab("Home", image: selection == 0 ? "NavHomeActive" : "NavHome", value: 0) {
                 HomeView(selectedDate: $selectedDate, openProfile: { selection = 2 })
             }
-            Tab("Progress", systemImage: "chart.bar", value: 1) {
+            Tab("Progress", image: selection == 1 ? "NavProgressActive" : "NavProgress", value: 1) {
                 NutritionProgressView { date in selectedDate = date; selection = 0 }
             }
-            Tab("Profile", systemImage: "person", value: 2) {
-                ProfileView()
+            Tab("Profile", image: selection == 2 ? "NavProfileActive" : "NavProfile", value: 2) {
+                ProfileView(previousTab: { selection = 1 }, nextTab: { selection = 0 })
             }
         }
         .background(EmeraldBackground())
-        .tint(.white)
+        .tint(MacroTheme.accent)
+        .toolbarColorScheme(.dark, for: .tabBar)
+        .toolbarBackground(MacroTheme.panel.opacity(0.85), for: .tabBar)
         .overlay(alignment: .top) {
             if let undo = store.undoAction {
                 HStack {
@@ -36,7 +40,8 @@ struct AppRootView: View {
                     Button("Dismiss", systemImage: "xmark") { store.undoAction = nil }
                         .labelStyle(.iconOnly)
                 }
-                .font(.callout)
+                .font(MacroTypography.text(14))
+                .foregroundStyle(MacroTheme.primary)
                 .padding(14)
                 .macroGlass(radius: 18)
                 .padding(.horizontal, 20)
@@ -45,21 +50,29 @@ struct AppRootView: View {
             }
         }
         .sheet(isPresented: $logging.presented, onDismiss: {
-            logging.audio.stop()
-            if let draft = logging.draft, !["completed", "canceled"].contains(draft.state) {
-                draft.text = logging.text
-                if draft.state == "recording" { draft.state = "draft" }
-                try? store.save()
-            }
+            logging.saveDraft()
         }) {
-            VoiceLogSheet()
-                .presentationDetents([.medium, .large])
+            VoiceLogSheet(detent: $loggingDetent)
+                .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(542), .large], selection: $loggingDetent)
                 .presentationDragIndicator(.visible)
-                .presentationBackground(.clear)
-                .interactiveDismissDisabled(logging.busy || logging.audio.isRecording)
+                .presentationBackground(.ultraThinMaterial)
+                .presentationCornerRadius(36)
+                .interactiveDismissDisabled(logging.busy || logging.audio.isRecording || logging.importingPhotos)
         }
         .onChange(of: logging.completedDate) { _, date in
             if let date { selectedDate = date; selection = 0 }
+        }
+        .onChange(of: logging.presented) { _, presented in
+            if presented { loggingDetent = typeSize.isAccessibilitySize ? .large : .height(542) }
+        }
+        .onAppear {
+            #if DEBUG
+            if RedesignFixtures.enabled {
+                let arguments = ProcessInfo.processInfo.arguments
+                if arguments.contains("--redesign-progress") { selection = 1 }
+                if arguments.contains("--redesign-profile") { selection = 2 }
+            }
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {

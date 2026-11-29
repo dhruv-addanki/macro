@@ -11,7 +11,7 @@ npm run ios
 
 The launcher generates local configuration, starts the detached voice proxy, builds/installs the app, and opens the device viewer. Xcode 27 uses [Device Hub](https://developer.apple.com/documentation/xcode/device-hub); older versions use Simulator. Select the launched iPhone in Device Hub's sidebar if it is showing another device. The launcher does not reset the diary or load fake meals. You can instead open `apps/ios/Macro.xcodeproj`, select the Macro scheme and an iPhone simulator, then Run. Start the proxy separately with `npm run start:voice`. Stop it with `npm run stop:voice`; use `npm run dev:voice` for foreground API development.
 
-The native app supports Home, Progress, Profile, typed/voice AI logging, manual entry, edit/delete, correction/Undo, day navigation, effective-dated goals, a starting-goal calculator, recoverable drafts, and JSON export. SwiftData stores everything on-device; reading, manual edits, targets, and charts work without the proxy. Charts average logged days only. Workouts, barcode/photo logging, accounts, and sync are deliberately out of scope.
+The native app supports Home, Progress, Profile, photo/text/voice AI logging, manual entry, edit/delete, correction/Undo, day navigation, effective-dated goals, a starting-goal calculator, recoverable drafts, and JSON export. SwiftData stores diary records on-device; recordings and draft photos are local files. Reading, manual edits, targets, and charts work without the proxy. Charts average logged days only. Workouts, barcode scanning, accounts, and sync are deliberately out of scope. See [photo and voice context](./PHOTO_VOICE_CONTEXT.md) for the composer and backend-first rollout.
 
 ## Local Configuration
 
@@ -74,7 +74,7 @@ No nutrition is committed until a validated proposal saves successfully. Totals 
 
 Failed recordings/transcripts remain in drafts until retried or canceled. Successful/canceled recordings are removed. Interrupted submissions reopen as retryable drafts. One-level Undo is available for the latest diary change during the current app session. If a correction target changed, use the explicit "Use latest meal" action before retrying. Editing meals can change their date. Changing a goal affects its effective date onward, not earlier history.
 
-JSON export includes meals, nutrition snapshots, provenance, goal history, and profile values; it excludes credentials and raw recordings. The developer transfer below can add its meal snapshots; full profile/goal restoration and user-facing import are not implemented. Clear diary & goals removes meals/goals/drafts but preserves profile preferences and API settings. The retired diary is not an import source.
+JSON export includes meals, nutrition snapshots, provenance, goal history, and profile values; it excludes credentials, raw recordings, and photos. The developer transfer below can add its meal snapshots; full profile/goal restoration and user-facing import are not implemented. Clear diary & goals removes meals/goals/drafts and their context files but preserves profile preferences and API settings. The retired diary is not an import source.
 
 Starting goals are adult estimates using Mifflin-St Jeor, an activity factor, a modest goal adjustment, and a 25/30/45 macro split. They are not individualized medical guidance; all targets are manually editable. AI nutrition is an estimate, with assumptions/provenance visible in each expanded meal.
 

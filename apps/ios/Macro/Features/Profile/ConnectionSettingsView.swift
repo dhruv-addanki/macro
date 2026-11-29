@@ -20,25 +20,25 @@ struct ConnectionSettingsView: View {
                     } label: {
                         HStack { Label("Check connection", systemImage: "arrow.clockwise"); Spacer(); if checking { ProgressView() } }
                     }.disabled(checking)
-                }
+                }.listRowBackground(MacroTheme.panel)
                 if let status {
                     Section("Connection") {
                         Label("Connected", systemImage: "checkmark.circle")
                         LabeledContent("OpenAI key", value: status.openaiConfigured ? "Configured" : "Missing on server")
                         LabeledContent("Meal model", value: status.model)
                         LabeledContent("Transcription", value: status.transcriptionModel)
-                    }
+                    }.listRowBackground(MacroTheme.panel)
                 }
-                if let error { Section { ErrorLabel(message: error) } }
+                if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
             }
-            .scrollContentBackground(.hidden).macroPage()
+            .macroForm()
             .navigationTitle("API connection").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", systemImage: "checkmark") { save() } }
             }
             .onAppear { url = configuration.url; token = configuration.token }
-        }.preferredColorScheme(.dark).tint(.white)
+        }.preferredColorScheme(.dark).tint(MacroTheme.accent)
     }
 
     private func save() {

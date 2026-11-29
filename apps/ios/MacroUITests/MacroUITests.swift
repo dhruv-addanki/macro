@@ -2,6 +2,166 @@ import XCTest
 
 @MainActor
 final class MacroUITests: XCTestCase {
+    func testPlusOpensComposerWithoutRecordingAndRejectsBlankSend() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addMeal"].waitForExistence(timeout: 15))
+        app.buttons["addMeal"].tap()
+        XCTAssertTrue(app.buttons["addPhotos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["recordMeal"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["recordingInput"].exists)
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled)
+        XCTAssertTrue(app.staticTexts["sendHint"].label.contains("before sending"))
+        attach(app, "Empty photo and voice composer")
+        app.buttons["Cancel"].tap()
+        XCTAssertFalse(app.staticTexts["Unfinished meal"].exists)
+    }
+
+    func testPhotoSourcesOfferLibraryAndCamera() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Camera unavailability is checked only on the simulator.")
+        #else
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addMeal"].waitForExistence(timeout: 15))
+        app.buttons["addMeal"].tap()
+        app.buttons["addPhotos"].tap()
+        XCTAssertTrue(app.buttons["Photo Library"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Take Photo"].exists)
+        app.buttons["Photo Library"].tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(cancel, app.debugDescription)
+        attach(app, "Native Photos library picker")
+        cancel?.tap()
+        app.buttons["addPhotos"].tap()
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(app.staticTexts["errorMessage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["errorMessage"].label.contains("camera is not available"))
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled)
+        app.buttons["Cancel"].tap()
+        #endif
+    }
+
+    func testPhotoOnlyDraftRecoveryAndSubmission() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--composer-photos"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["photoCount"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["sendMeal"].isEnabled)
+        attach(app, "Photo-only composer")
+        app.buttons["keepMealDraft"].tap()
+        XCTAssertTrue(app.staticTexts["Unfinished meal"].waitForExistence(timeout: 5))
+        app.staticTexts["Unfinished meal"].tap()
+        XCTAssertTrue(app.staticTexts["photoCount"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["photoCount"].label.contains("1/10"))
+        submitMeal(app)
+        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("205"))
+    }
+
+    func testSystemPhotoSelectionAndSubmission() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Seed a simulator with the synthetic fixture; never select a personal photo for this test.")
+        #else
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["addMeal"].waitForExistence(timeout: 15))
+        app.buttons["addMeal"].tap()
+        app.buttons["addPhotos"].tap()
+        app.buttons["Photo Library"].tap()
+        let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo,'")).firstMatch
+        guard photo.waitForExistence(timeout: 15) else {
+            throw XCTSkip("Seed the simulator Photos library with fixtures/nutrition-label.jpg for picker selection coverage.")
+        }
+        attach(app, "Photos picker with synthetic label")
+        photo.tap()
+        let add = app.navigationBars["Photos"].buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.isEnabled)
+        add.tap()
+        XCTAssertTrue(app.staticTexts["photoCount"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["sendMeal"].isEnabled)
+        attach(app, "Imported system photo")
+        submitMeal(app)
+        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
+        #endif
+    }
+
+    func testCombinedPhotoTextContextAndRemovePhoto() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--composer-photos", "--composer-text"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["photoCount"].waitForExistence(timeout: 15))
+        XCTAssertTrue((app.textViews["mealDescription"].value as? String)?.contains("two servings") == true)
+        attach(app, "Combined photo and voice text composer")
+        app.buttons["removePhoto0"].tap()
+        XCTAssertFalse(app.staticTexts["photoCount"].exists)
+        XCTAssertTrue(app.buttons["sendMeal"].isEnabled)
+        submitMeal(app)
+        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    func testLargeTypeComposer() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--composer-photos", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["photoCount"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["sendMeal"].isHittable)
+        attach(app, "Large text photo composer")
+        submitMeal(app)
+        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    func testRedesignScreensDetailsAndHistoricalRange() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        XCTAssertTrue(app.buttons["toggleMealDetails"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("2,684"))
+        attach(app, "Redesign Home")
+        app.buttons["toggleMealDetails"].tap()
+        XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, "Expanded")
+        attach(app, "Redesign expanded meal")
+        app.buttons["toggleMealDetails"].tap()
+        XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, "Collapsed")
+        app.tabBars.buttons["Progress"].tap()
+        XCTAssertTrue(app.staticTexts["Calories"].waitForExistence(timeout: 5))
+        attach(app, "Redesign Progress")
+        let currentDates = app.staticTexts["progressDates"].label
+        app.buttons["Previous period"].tap()
+        XCTAssertNotEqual(app.staticTexts["progressDates"].label, currentDates)
+        app.buttons["Current period"].tap()
+        XCTAssertEqual(app.staticTexts["progressDates"].label, currentDates)
+        app.segmentedControls["progressRange"].buttons["30 days"].tap()
+        XCTAssertTrue(app.staticTexts["4 of 30 days logged"].exists)
+        app.swipeUp()
+        attach(app, "Redesign lower charts")
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["targetCalories"].label.contains("3,300"))
+        attach(app, "Redesign Profile")
+        app.swipeUp()
+        attach(app, "Redesign Profile preferences")
+        app.buttons["privacySettings"].tap()
+        XCTAssertTrue(app.buttons["Export diary"].waitForExistence(timeout: 5))
+        attach(app, "Redesign Privacy")
+        app.buttons["Done"].tap()
+    }
+
+    func testRedesignVoicePresentation() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures", "--redesign-voice"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["recordingInput"].exists)
+        attach(app, "Redesign voice reference")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["addMeal"].waitForExistence(timeout: 5))
+    }
+
     func testTypedLogCorrectionUndoAndNavigation() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -20,6 +180,7 @@ final class MacroUITests: XCTestCase {
         app.buttons["Dismiss"].firstMatch.tap()
         card.tap()
         attach(app, "Expanded meal")
+        reveal(app.buttons["correctMeal"], in: app)
         app.buttons["correctMeal"].tap()
         let correction = app.textViews["mealDescription"]
         XCTAssertTrue(correction.waitForExistence(timeout: 5))
@@ -57,6 +218,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("200"))
         app.buttons["Dismiss"].firstMatch.tap()
         app.buttons["mealCard"].firstMatch.tap()
+        reveal(app.buttons["editMeal"], in: app)
         app.buttons["editMeal"].tap()
         XCTAssertTrue(app.buttons["saveManualMeal"].waitForExistence(timeout: 5))
         replace(app.textFields["foodCalories0"], with: "300")
@@ -64,6 +226,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.buttons["undoChange"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("300"))
         app.buttons["Dismiss"].firstMatch.tap()
+        reveal(app.buttons["deleteMeal"], in: app)
         app.buttons["deleteMeal"].tap()
         app.buttons["Delete meal"].tap()
         XCTAssertTrue(app.staticTexts["No meals logged"].waitForExistence(timeout: 5))
@@ -154,6 +317,11 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["recordingInput"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 4)
         attach(app, "Microphone recording")
+        app.buttons["stopRecording"].tap()
+        XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 10))
+        let ready = NSPredicate(format: "enabled == true")
+        expectation(for: ready, evaluatedWith: app.buttons["sendMeal"])
+        waitForExpectations(timeout: 10)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("205"))
@@ -164,6 +332,13 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(button.isHittable)
         // The default activation point can miss this keyboard-resized sheet.
         button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<4 {
+            if element.exists && element.frame.maxY < app.frame.height - 180 && element.frame.minY > 80 { return }
+            app.swipeUp()
+        }
     }
 
     private func replace(_ field: XCUIElement, with text: String) {

@@ -10,175 +10,135 @@ struct HomeView: View {
     @State private var editMeal: MealLog?
     @State private var manualPresented = false
     @State private var error: String?
+    @State private var expandedMeals: Set<UUID> = []
+
+    private var meals: [MealLog] { store.entries(on: selectedDate) }
+    private var allExpanded: Bool { !meals.isEmpty && meals.allSatisfy { expandedMeals.contains($0.id) } }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    VStack(spacing: 16) {
-                        MacroWordmark()
-                        HStack {
-                            Button("Previous day", systemImage: "chevron.left") { shift(-1) }.labelStyle(.iconOnly)
-                            Spacer()
-                            Text(DiaryCalendar.title(selectedDate)).font(.subheadline).accessibilityIdentifier("selectedDate")
-                            Spacer()
-                            Button("Next day", systemImage: "chevron.right") { shift(1) }.labelStyle(.iconOnly)
-                        }
-                        .buttonStyle(.plain)
-                        .frame(minHeight: 44)
-                        if selectedDate != DiaryCalendar.key(Date()) {
-                            Button("Today") { selectedDate = DiaryCalendar.key(Date()) }.font(.caption)
-                        }
-                        DailySummary(total: store.totals(on: selectedDate), goal: store.goal(on: selectedDate)?.nutrition, setGoal: openProfile)
-                    }
-                    if let error { ErrorLabel(message: error) }
-                    ForEach(store.drafts.filter { $0.selectedDate == selectedDate }) { draft in
-                        Button { logging.resume(draft) } label: {
-                            HStack {
-                                Image(systemName: "doc.text")
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Unfinished meal")
-                                    Text(draft.text.isEmpty ? "Recording draft" : draft.text).font(.caption).lineLimit(2).foregroundStyle(MacroTheme.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                            }
-                            .padding(16).macroGlass()
-                        }.buttonStyle(.plain)
-                    }
-                    if store.entries(on: selectedDate).isEmpty {
-                        VStack(spacing: 14) {
-                            Image(systemName: "fork.knife").font(.system(size: 30, weight: .ultraLight))
-                            Text("No meals logged").font(.headline)
+                VStack(spacing: 0) {
+                    MacroHeader(previousLabel: "Previous day", nextLabel: "Next day", previous: { shift(-1) }, next: { shift(1) })
+                    dateNavigator.padding(.top, 10).padding(.bottom, 24)
+                    DailySummaryView(total: store.totals(on: selectedDate), goal: store.goal(on: selectedDate)?.nutrition,
+                                     date: selectedDate, setGoal: openProfile)
+                    if let error { ErrorLabel(message: error).padding(.top, 16) }
+                    drafts
+                    if meals.isEmpty {
+                        VStack(spacing: 12) {
+                            Image(systemName: "fork.knife").font(.system(size: 28, weight: .ultraLight)).foregroundStyle(MacroTheme.accent)
+                            Text("No meals logged").font(MacroTypography.text(18, weight: .medium))
                             entryActions
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 34)
+                        }.frame(maxWidth: .infinity).padding(.vertical, 36)
                     } else {
+                        HStack {
+                            SectionCaption(title: "Logged meals")
+                            Spacer()
+                            Button {
+                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+                                    expandedMeals = allExpanded ? [] : Set(meals.map(\.id))
+                                }
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text(allExpanded ? "Collapse details" : "Detailed breakdown").font(MacroTypography.text(12, relativeTo: .caption))
+                                    Image("Breakdown")
+                                }.frame(minHeight: 44).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityIdentifier("toggleMealDetails")
+                        }.padding(.horizontal, 4).padding(.top, 16).padding(.bottom, 4)
                         LazyVStack(spacing: 14) {
-                            ForEach(store.entries(on: selectedDate)) { meal in
-                                MealLogCard(meal: meal, runningCalories: runningTotal(through: meal), edit: { editMeal = meal }, correct: { logging.begin(date: meal.dateKey, target: meal, record: false) }, delete: {
-                                    do { try store.delete(meal) } catch { self.error = error.localizedDescription }
-                                })
+                            ForEach(meals) { meal in
+                                MealLogCard(meal: meal, runningCalories: runningTotal(through: meal),
+                                            expanded: Binding(get: { expandedMeals.contains(meal.id) }, set: { value in
+                                                if value { expandedMeals.insert(meal.id) } else { expandedMeals.remove(meal.id) }
+                                            }),
+                                            edit: { editMeal = meal },
+                                            correct: { logging.begin(date: meal.dateKey, target: meal, record: false) },
+                                            delete: { do { try store.delete(meal) } catch { self.error = error.localizedDescription } })
                             }
                         }
-                        entryActions.padding(.top, 8)
+                        entryActions.padding(.top, 20)
                     }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                }.padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .clipped()
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack {
                     Spacer()
                     Button {
-                        logging.begin(date: selectedDate, record: !ProcessInfo.processInfo.arguments.contains("--uitesting"))
-                    } label: {
-                        Image(systemName: "plus").font(.system(size: 26, weight: .light)).frame(width: 58, height: 58)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel("Log meal")
-                    .accessibilityIdentifier("addMeal")
+                        logging.begin(date: selectedDate)
+                    } label: { Image("Add").frame(width: 56, height: 56) }
+                        .buttonStyle(PrimaryActionStyle()).accessibilityLabel("Log meal").accessibilityIdentifier("addMeal")
                 }
-                .padding(.horizontal, 20).padding(.bottom, 8)
-                .background(MacroTheme.backgroundEnd)
+                .padding(.horizontal, 24).padding(.vertical, 12)
+                .background(LinearGradient(colors: [MacroTheme.background.opacity(0.4), MacroTheme.backgroundEnd], startPoint: .top, endPoint: .bottom))
             }
             .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                 shift(value.translation.width < 0 ? 1 : -1)
             })
-            .macroPage()
-            .toolbar(.hidden, for: .navigationBar)
+            .macroPage().toolbar(.hidden, for: .navigationBar)
+            .onAppear {
+                #if DEBUG
+                if RedesignFixtures.enabled && ProcessInfo.processInfo.arguments.contains("--redesign-expand"), let first = meals.first {
+                    expandedMeals.insert(first.id)
+                }
+                #endif
+            }
             .sheet(item: $editMeal) { meal in ManualMealEditor(meal: meal, date: meal.dateKey) }
             .sheet(isPresented: $manualPresented) { ManualMealEditor(meal: nil, date: selectedDate) }
         }
+    }
+
+    private var dateNavigator: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 0) {
+                Button { shift(-1) } label: { Image("ChevronLeft").frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel("Previous date")
+                Text(DiaryCalendar.title(selectedDate)).font(MacroTypography.text(16, weight: .medium))
+                    .accessibilityIdentifier("selectedDate").multilineTextAlignment(.center)
+                Button { shift(1) } label: { Image("ChevronRight").frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel("Next date")
+            }.buttonStyle(.plain)
+            if selectedDate != DiaryCalendar.key(Date()) {
+                Button("Today") { selectedDate = DiaryCalendar.key(Date()) }.font(MacroTypography.text(12, relativeTo: .caption)).frame(minHeight: 32)
+            }
+        }
+    }
+
+    private var drafts: some View {
+        ForEach(store.drafts.filter { $0.selectedDate == selectedDate }) { draft in
+            Button { logging.resume(draft) } label: {
+                HStack(spacing: 12) {
+                    Image("DraftTile").foregroundStyle(MacroTheme.accent).frame(width: 40, height: 40)
+                        .background(MacroTheme.accent.opacity(0.08), in: .rect(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Unfinished meal").font(MacroTypography.text(15, weight: .medium))
+                        Text(draft.text.isEmpty ? "Meal draft" : draft.text)
+                            .font(MacroTypography.text(12, relativeTo: .caption)).lineLimit(2).foregroundStyle(MacroTheme.muted)
+                    }
+                    Spacer()
+                    Image("SettingsChevron").foregroundStyle(MacroTheme.muted)
+                }.padding(16).macroPanel()
+            }.buttonStyle(.plain).padding(.top, 16)
+        }
+    }
+
+    private var entryActions: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 24))
+        return layout {
+            Button("Type meal", systemImage: "keyboard") { logging.begin(date: selectedDate, record: false) }.accessibilityIdentifier("typeMeal")
+            Button("Add manually", systemImage: "square.and.pencil") { manualPresented = true }.accessibilityIdentifier("addManually")
+        }.font(MacroTypography.text(14)).buttonStyle(.plain).foregroundStyle(MacroTheme.secondary).frame(minHeight: 44)
     }
 
     private func shift(_ days: Int) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { selectedDate = DiaryCalendar.shifted(selectedDate, days: days) }
     }
 
-    private var entryActions: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: 24))
-        return layout {
-            Button("Type meal", systemImage: "keyboard") { logging.begin(date: selectedDate, record: false) }.accessibilityIdentifier("typeMeal")
-            Button("Add manually", systemImage: "square.and.pencil") { manualPresented = true }.accessibilityIdentifier("addManually")
-        }.font(.callout)
-    }
-
     private func runningTotal(through meal: MealLog) -> Double {
         var calories: Double = 0
-        for entry in store.entries(on: selectedDate) {
+        for entry in meals {
             calories += entry.nutrition.calories
             if entry.id == meal.id { break }
         }
         return calories
-    }
-}
-
-private struct DailySummary: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    var total: Nutrition
-    var goal: Nutrition?
-    var setGoal: () -> Void
-
-    var body: some View {
-        VStack(spacing: 22) {
-          if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("\(total.calories.roundedText) kcal").font(.title2.weight(.semibold)).accessibilityIdentifier("dailyCalories")
-                if let goal {
-                    Text("of \(goal.calories.roundedText) goal").font(.caption)
-                    Text("\(abs(goal.calories - total.calories).roundedText) kcal \(total.calories <= goal.calories ? "left" : "over")").font(.caption)
-                } else { Button("Set a goal", action: setGoal).font(.caption) }
-                nutrient("Protein", value: total.proteinG, target: goal?.proteinG)
-                nutrient("Fat", value: total.fatG, target: goal?.fatG)
-                nutrient("Carbs", value: total.carbsG, target: goal?.carbsG)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-          } else {
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle().stroke(.white.opacity(0.18), lineWidth: 3)
-                    Circle().trim(from: 0, to: progress(total.calories, goal?.calories)).stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text(goal == nil ? "—" : "\(Int(progress(total.calories, goal?.calories) * 100))%")
-                        .font(.system(size: 15, weight: .medium)).monospacedDigit()
-                }
-                .frame(width: 64, height: 64)
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("\(total.calories.roundedText) kcal").font(.system(size: 25, weight: .semibold)).monospacedDigit().accessibilityIdentifier("dailyCalories")
-                    if let goal { Text("of \(goal.calories.roundedText) goal").font(.caption).foregroundStyle(MacroTheme.secondary) }
-                    else { Button("Set a goal", action: setGoal).font(.caption).underline() }
-                }
-                Spacer(minLength: 0)
-                if let goal {
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(abs(goal.calories - total.calories).roundedText).font(.system(size: 22, weight: .medium)).monospacedDigit()
-                        Text(total.calories <= goal.calories ? "kcal left" : "kcal over").font(.caption).foregroundStyle(MacroTheme.secondary)
-                    }
-                }
-            }
-            HStack(spacing: 16) {
-                nutrient("Protein", value: total.proteinG, target: goal?.proteinG)
-                nutrient("Fat", value: total.fatG, target: goal?.fatG)
-                nutrient("Carbs", value: total.carbsG, target: goal?.carbsG)
-            }
-          }
-        }
-    }
-
-    private func progress(_ value: Double, _ target: Double?) -> Double { guard let target, target > 0 else { return 0 }; return min(1, max(0, value / target)) }
-    private func nutrient(_ label: String, value: Double, target: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.caption)
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.18))
-                    Capsule().fill(.white).frame(width: geometry.size.width * progress(value, target))
-                }
-            }.frame(height: 3)
-            Text(target.map { "\(value.roundedText) / \($0.roundedText) g" } ?? "\(value.roundedText) g")
-                .font(.system(size: 12)).monospacedDigit().minimumScaleFactor(0.75).lineLimit(1)
-        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct MacroApp: App {
@@ -6,6 +7,16 @@ struct MacroApp: App {
     @State private var configuration = AppConfiguration()
     @State private var logging: LoggingController?
     @State private var startupError: String?
+
+    init() {
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = UIColor(MacroTheme.panel)
+        segments.setTitleTextAttributes([.font: UIFont(name: "HankenGrotesk-Regular", size: 12) ?? UIFont.systemFont(ofSize: 12),
+                                         .foregroundColor: UIColor(MacroTheme.secondary)], for: .normal)
+        segments.setTitleTextAttributes([.font: UIFont(name: "HankenGrotesk-Medium", size: 12) ?? UIFont.systemFont(ofSize: 12),
+                                         .foregroundColor: UIColor(MacroTheme.primary)], for: .selected)
+        UITabBar.appearance().unselectedItemTintColor = UIColor(MacroTheme.secondary)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -28,8 +39,17 @@ struct MacroApp: App {
                 }
             }
             .preferredColorScheme(.dark)
-            .tint(.white)
-            .task { if store == nil { start() } }
+            .tint(MacroTheme.accent)
+            .font(MacroTypography.text(16))
+            .task {
+                if store == nil { start() }
+                #if DEBUG
+                if let logging {
+                    do { try await RedesignFixtures.populateComposer(logging) }
+                    catch { logging.errorMessage = error.localizedDescription }
+                }
+                #endif
+            }
         }
     }
 
@@ -68,8 +88,16 @@ struct MacroApp: App {
             if testing {
                 try store.setGoal(Nutrition(calories: 2200, proteinG: 138, fatG: 73, carbsG: 248))
             }
+            #if DEBUG
+            try RedesignFixtures.populate(store)
+            #endif
             self.store = store
             logging = LoggingController(store: store, configuration: configuration, ai: ai)
+            #if DEBUG
+            if RedesignFixtures.enabled && ProcessInfo.processInfo.arguments.contains("--redesign-voice") {
+                logging?.begin(date: DiaryCalendar.key(Date()), record: false)
+            }
+            #endif
             startupError = nil
         } catch { startupError = error.localizedDescription }
     }

@@ -3,11 +3,12 @@ import SwiftUI
 struct MealLogCard: View {
     var meal: MealLog
     var runningCalories: Double
+    @Binding var expanded: Bool
     var edit: () -> Void
     var correct: () -> Void
     var delete: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expanded = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var details = false
     @State private var confirmDelete = false
 
@@ -16,23 +17,30 @@ struct MealLogCard: View {
             Button {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { expanded.toggle() }
             } label: {
-                HStack(alignment: .top, spacing: 16) {
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+                layout {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(meal.nutrition.calories.roundedText).font(.system(size: 30, weight: .semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
-                        Text("kcal").font(.caption).foregroundStyle(MacroTheme.secondary)
-                    }.frame(width: 64, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(meal.title).font(.system(size: 16, weight: .medium)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                        MacroNumbers(nutrition: meal.nutrition)
+                        Text(meal.nutrition.calories.roundedText).font(MacroTypography.text(30, weight: .semibold, relativeTo: .title))
+                        Text("kcal").font(MacroTypography.mono(12)).foregroundStyle(MacroTheme.muted)
                     }
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .medium)).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(meal.title).font(MacroTypography.text(18, weight: .medium, relativeTo: .headline))
+                            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                        MacroNumbers(nutrition: meal.nutrition, stacked: expanded || typeSize.isAccessibilitySize)
+                        if !expanded {
+                            Text("\(runningCalories.roundedText) kcal so far").font(MacroTypography.mono(11)).foregroundStyle(MacroTheme.muted)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Image(expanded ? "Collapse" : "Expand").foregroundStyle(MacroTheme.muted).padding(.top, 4)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(meal.title), \(meal.nutrition.calories.roundedText) calories. \(expanded ? "Collapse" : "Expand")")
             .accessibilityIdentifier("mealCard")
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
             if expanded {
+                Rectangle().fill(MacroTheme.separator).frame(height: 1)
                 VStack(spacing: 12) {
                     ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in
                         if food.source == "imported_daily_estimate" {
@@ -43,25 +51,24 @@ struct MealLogCard: View {
                         } else {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text(food.name).font(.callout)
+                                    Text(food.name).font(MacroTypography.text(14, weight: .medium))
                                     Spacer()
-                                    Text("\(food.nutrition.calories.roundedText) kcal").font(.caption).monospacedDigit()
+                                    Text("\(food.nutrition.calories.roundedText) kcal").font(MacroTypography.mono(12))
+                                        .foregroundStyle(MacroTheme.accent).fixedSize(horizontal: true, vertical: false)
                                 }
-                                Text(food.portion).font(.caption).foregroundStyle(MacroTheme.secondary)
+                                Text(food.portion).font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
                                 if !food.ingredients.isEmpty {
-                                    Text(food.ingredients.joined(separator: ", ")).font(.caption2).foregroundStyle(MacroTheme.secondary)
+                                    Text(food.ingredients.joined(separator: ", ")).font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
                                 }
                             }
-                            Divider().overlay(.white.opacity(0.1))
+                            Rectangle().fill(MacroTheme.separator).frame(height: 1)
                         }
                     }
-                    HStack {
-                        Button("Edit", systemImage: "pencil", action: edit).accessibilityIdentifier("editMeal")
-                        Spacer()
-                        Button("Correct", systemImage: "mic", action: correct).accessibilityIdentifier("correctMeal")
-                        Spacer()
-                        Button("Delete", systemImage: "trash") { confirmDelete = true }.labelStyle(.iconOnly).accessibilityIdentifier("deleteMeal")
-                    }.font(.callout)
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 4) { editAction; correctionAction; deleteAction }
+                    } else {
+                        actions
+                    }
                     DisclosureGroup("Nutrition & estimate details", isExpanded: $details) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Sugar: \(meal.nutrition.sugarG.map { "\($0.nutrientText) g" } ?? "Unknown")")
@@ -70,17 +77,40 @@ struct MealLogCard: View {
                             ForEach(Array(meal.assumptions.enumerated()), id: \.offset) { _, assumption in Text(assumption) }
                             ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in Text("\(food.name): \(food.source.replacingOccurrences(of: "_", with: " "))") }
                             if !meal.transcript.isEmpty { Text(meal.transcript).italic() }
-                        }.font(.caption).foregroundStyle(MacroTheme.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
-                    }.font(.caption)
+                        }.font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+                    }.font(MacroTypography.text(12, relativeTo: .caption))
+                    Text("\(runningCalories.roundedText) kcal so far").font(MacroTypography.mono(11)).foregroundStyle(MacroTheme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            Text("\(runningCalories.roundedText) kcal so far").font(.caption).foregroundStyle(MacroTheme.secondary)
         }
-        .padding(16)
-        .macroGlass()
+        .padding(20)
+        .macroGlass(radius: 24)
         .confirmationDialog("Delete this meal?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete meal", role: .destructive, action: delete)
         }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 20) { editAction; Spacer(minLength: 0); correctionAction; Spacer(minLength: 0); deleteAction }
+    }
+
+    private var editAction: some View {
+        Button(action: edit) {
+            Label("Edit", systemImage: "pencil").font(MacroTypography.text(13)).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("editMeal")
+    }
+
+    private var correctionAction: some View {
+        Button(action: correct) {
+            Label("Correct", systemImage: "mic").font(MacroTypography.text(13)).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("correctMeal")
+    }
+
+    private var deleteAction: some View {
+        Button { confirmDelete = true } label: {
+            Image(systemName: "trash").frame(width: 44, height: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Delete").accessibilityIdentifier("deleteMeal")
     }
 }
 

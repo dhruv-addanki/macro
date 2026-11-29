@@ -17,12 +17,19 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
   };
   return {
     async interpret(input) {
+      const { images = [], ...context } = input;
       const response = await configured().responses.create({
         model: env.model, reasoning: { effort: env.effort }, max_output_tokens: 12000,
         store: false,
         input: [
           { role: "system", content: voiceLoggingPrompt + "\n" + foodHistoryInstructions(input) },
-          { role: "user", content: JSON.stringify(input) }
+          { role: "user", content: [
+            { type: "input_text", text: JSON.stringify(context) },
+            ...images.map((image) => ({
+              type: "input_image" as const, detail: "high" as const,
+              image_url: `data:${image.mimeType};base64,${image.base64}`
+            }))
+          ] }
         ],
         text: { format: { type: "json_schema", name: "meal_diary_proposal", strict: true, schema: voiceOutputJSONSchema } }
       });

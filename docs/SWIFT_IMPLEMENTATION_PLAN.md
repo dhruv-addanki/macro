@@ -1,7 +1,9 @@
 # Macro: Native Swift Implementation
 
 Date: 2026-10-22
-Status: Native implementation added. See [local development and testing](./SWIFT_LOCAL_DEV.md) for the implemented entry point, configuration, verification, and remaining device checks. The outline below records the accepted technical design; small helpers were consolidated into `StoredModels.swift`, `MacroTheme.swift`, and `DiaryCalendar.swift` rather than separate files.
+Status: Native implementation added. See [local development and testing](./SWIFT_LOCAL_DEV.md) for the implemented entry point, configuration, verification, and remaining device checks. The outline below records the accepted technical design; small helpers were consolidated into `StoredModels.swift`, `MacroTheme.swift`, and `DiaryCalendar.swift` rather than separate files. The [Figma redesign record](./design/FIGMA_REDESIGN.md) supersedes this outline's original visual targets, palette, texture, and typography.
+
+The [photo and voice context feature](./PHOTO_VOICE_CONTEXT.md), implemented on 2026-11-29, supersedes the original immediate-recording flow below. It uses the same native diary and Voice API, with optional images and an explicit Send action. Its deployment is separate from implementation.
 
 ## Decision
 
@@ -127,7 +129,7 @@ The phone validates the returned proposal, resolves IDs against its own local re
 
 ## Logging And Correction Flow
 
-`Tap plus -> record -> stop/send -> transcribe -> interpret -> validate -> save locally -> update Home and charts`
+`Tap plus -> add photos and/or voice/text -> stop voice and transcribe into text -> Send prompt -> interpret -> validate -> save locally -> update Home and charts`
 
 Create a durable submission ID before sending. Typed input skips the audio stage. Keep the transcript after successful transcription so an estimation retry does not require recording or uploading again.
 
@@ -185,4 +187,4 @@ Use Swift Testing for calculations, dates, Codable fixtures, correction targetin
 
 Build/test with `xcodebuild` against an installed simulator, inspect rendered screens at small/large sizes, then test microphone behavior, connectivity, and native glass on a physical iPhone. Verify history survives relaunch and failures never produce phantom calories. This planning pass did not run application tests or make live OpenAI calls.
 
-The legacy JSON/Postgres data is being removed at the user's request; do not build an old-data importer. Preserve the current Swift diary. Defer accounts, cloud sync, database hosting, workouts, barcode/photo modes, saved-meal management, and public distribution. The provisioned-device beta now has hosted HTTPS, Keychain credentials, and durable usage limits; see the hosted operations guide.
+The legacy JSON/Postgres data is being removed at the user's request; do not build an old-data importer. Preserve the current Swift diary. Defer accounts, cloud sync, database hosting, workouts, barcode scanning, separate photo modes, saved-meal management, and public distribution. Optional meal photos now use the existing composer and Voice API. The provisioned-device beta now has hosted HTTPS, Keychain credentials, and durable usage limits; see the hosted operations guide.

@@ -22,7 +22,7 @@ struct ManualMealEditor: View {
                 Section {
                     TextField("Meal title", text: $title).accessibilityIdentifier("manualMealTitle")
                     DatePicker("Date", selection: $date, displayedComponents: .date)
-                }
+                }.listRowBackground(MacroTheme.panel)
                 ForEach(foods.indices, id: \.self) { index in
                     Section("Food \(index + 1)") {
                         TextField("Food name", text: $foods[index].name).accessibilityIdentifier("foodName\(index)")
@@ -34,15 +34,14 @@ struct ManualMealEditor: View {
                         if foods.count > 1 {
                             Button("Remove food", systemImage: "minus.circle", role: .destructive) { foods.remove(at: index) }
                         }
-                    }
+                    }.listRowBackground(MacroTheme.panel)
                 }
                 Button("Add food", systemImage: "plus") {
                     foods.append(FoodComponent(name: "", portion: "1 serving", nutrition: .zero, source: "user_reported"))
-                }
-                if let error { Section { ErrorLabel(message: error) } }
+                }.listRowBackground(MacroTheme.panel)
+                if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
             }
-            .scrollContentBackground(.hidden)
-            .macroPage()
+            .macroForm()
             .navigationTitle(meal == nil ? "Add meal" : "Edit meal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -51,7 +50,7 @@ struct ManualMealEditor: View {
                     Button("Save", systemImage: "checkmark") { save() }.accessibilityIdentifier("saveManualMeal")
                 }
             }
-        }.preferredColorScheme(.dark).tint(.white)
+        }.preferredColorScheme(.dark).tint(MacroTheme.accent)
     }
 
     private func number(_ label: String, value: Binding<Double>, id: String) -> some View {
