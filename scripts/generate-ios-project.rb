@@ -31,6 +31,10 @@ if File.exist?(asset_path)
   reference = project.main_group.new_file('Macro/Assets.xcassets')
   app.resources_build_phase.add_file_reference(reference)
 end
+Dir.glob(File.join(root, 'Macro/Resources/Fonts/*')).sort.each do |path|
+  reference = project.main_group.new_file(path.delete_prefix(root + '/'))
+  app.resources_build_phase.add_file_reference(reference)
+end
 
 [app, tests, ui].each do |target|
   target.build_configurations.each do |config|
@@ -54,6 +58,7 @@ app.build_configurations.each do |config|
   config.build_settings['MARKETING_VERSION'] = '0.1.0'
   config.build_settings['CURRENT_PROJECT_VERSION'] = '1'
   config.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon' if File.exist?(asset_path)
+  config.build_settings['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = 'AccentColor' if File.exist?(asset_path)
 end
 tests.build_configurations.each do |config|
   config.build_settings['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/Macro.app/Macro'

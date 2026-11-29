@@ -49,6 +49,7 @@ node scripts/test-voice-package.mjs
 - [Product requirements](./PRD.md)
 - [Build status and next work](./BUILD_PLAN.md)
 - [Voice-first design brief](./docs/VOICE_FIRST_V1_BRIEF.md)
+- [Figma redesign and rendered preview](./docs/design/FIGMA_REDESIGN.md)
 - [Swift implementation outline](./docs/SWIFT_IMPLEMENTATION_PLAN.md)
 - [Local development](./docs/SWIFT_LOCAL_DEV.md)
 - [Hosted API and deployment](./docs/SWIFT_HOSTED_API.md)

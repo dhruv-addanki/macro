@@ -1,10 +1,12 @@
 # Macro: Simple Diet Tracker
 
 Date: 2026-10-20
-Updated: 2026-10-22
-Status: Proposed requirements for the next build. This document describes the new direction; it does not describe features already shipped. The existing PRD and build plan still document the broader implementation and should be reconciled when this direction enters implementation.
+Updated: 2026-10-23
+Status: Accepted product direction, implemented in the native local-data app. The current PRD and build plan describe the implemented scope; public distribution and cloud sync remain outside it.
 
 The current technical outline is [SWIFT_IMPLEMENTATION_PLAN.md](./SWIFT_IMPLEMENTATION_PLAN.md): a native SwiftUI client, local SwiftData storage, and a small OpenAI proxy. It supersedes the earlier server-owned diary and Postgres runtime requirements for the local version.
+
+The current visual source is [Macro App Redesign in Figma](https://www.figma.com/design/VRHrnz4flwEISAvSVSnc1Q/Macro-App-Redesign?node-id=0-1). See [the redesign record](./design/FIGMA_REDESIGN.md) for native rendering decisions, screenshots, and verification. It supersedes the earlier image-generated styling.
 
 ## Product Direction
 
@@ -29,8 +31,8 @@ Use exactly three tabs, in this order: **Home, Progress, Profile**.
 - Put one prominent accent-colored plus button at the lower right above the tab bar. It opens voice capture, rather than becoming a fourth tab. Keep it clear of the last log and safe-area inset.
 - Preserve the selected Small Ring layout: a compact ring beside the calorie totals, a short date row, simple macro goals, and individual expandable meal cards.
 - Use the preferred thin, all-caps `MACRO` wordmark. Keep the rest of the interface typography compact and readable.
-- Use a dark, nearly flat emerald background around `#123F34`, with only very slight tonal variation and faint line texture. It is opaque and matte, never glass, and does not brighten into pale mint, white, or gray.
-- Use white text and icons throughout, with readable white-opacity variations for secondary information. Macro labels and values also use white.
+- Use the Figma deep emerald base `#02120D`, with a restrained dark tonal gradient and no curved-line texture. It is opaque and matte, never glass, and does not brighten into pale mint, white, or gray.
+- Use off-white `#D1E8DD` primary text, muted secondary roles, and mint `#4EDEA3` highlights. Bundle Hanken Grotesk for text and JetBrains Mono for numeric details.
 - Use native Liquid Glass for the expandable cards and appropriate controls or navigation surfaces. Cards should transmit the emerald background with restrained highlights and sufficient contrast, rather than appear as opaque white panels. Use smooth native rounded shapes and avoid nested glass cards.
 - Keep the calorie ring and macro progress strokes thin. The calorie total and each meal's calorie count carry the visual emphasis.
 - Use familiar icons, accessible labels, at least 44 pt touch targets, and text that survives larger accessibility sizes. Expansion and recording states must remain understandable without color or animation.

@@ -6,9 +6,11 @@ A simple native iPhone diet diary: speak what you ate, receive a calorie and mac
 
 The current detailed design source is [VOICE_FIRST_V1_BRIEF.md](./docs/VOICE_FIRST_V1_BRIEF.md). This document replaces the requirements for the retired Expo app.
 
+The current visual source is [Macro App Redesign in Figma](https://www.figma.com/design/VRHrnz4flwEISAvSVSnc1Q/Macro-App-Redesign?node-id=0-1). See [the redesign implementation](./docs/design/FIGMA_REDESIGN.md) for native rendering decisions and verification.
+
 ## Interface
 
-Three tabs: Home, Progress, and Profile. Use a dark, mostly flat emerald background with a restrained gradient and texture, white text, compact date navigation, and genuine Apple Liquid Glass on meal cards and appropriate controls. The page background is opaque, not glass.
+Three tabs: Home, Progress, and Profile. Use the Figma design's deep emerald background with a restrained tonal gradient, off-white text, mint accents, Hanken Grotesk and JetBrains Mono, compact date navigation, and native Apple Liquid Glass on meal cards and appropriate controls. The page background is opaque. The previous curved-line texture is retired.
 
 Home shows a swipeable day, calorie goal progress, protein/fat/carbohydrate progress, and a vertical meal timeline. Collapsed cards show prominent calories, meal title, macros, and the running daily calorie count. Expanded cards show foods, portions, ingredients, assumptions, and edit/delete actions. A prominent add control opens voice logging.
 

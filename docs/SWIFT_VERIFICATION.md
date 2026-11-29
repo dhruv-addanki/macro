@@ -2,6 +2,8 @@
 
 Date: 2026-10-22. Local development build, not a public release.
 
+This records the original native foundation and API checks. The later [Figma redesign verification](./design/FIGMA_REDESIGN.md) supersedes the visual references below; the functional evidence remains a historical record.
+
 ## Implemented Design
 
 Compared native simulator screenshots against the accepted [Home reference](./design/dark-emerald-home.png) and [Progress/Profile reference](./design/dark-emerald-progress-profile.png).

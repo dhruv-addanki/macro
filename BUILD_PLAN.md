@@ -27,6 +27,8 @@ Railway retirement and its verification status are recorded in [SWIFT_VERIFICATI
 
 ## Next Work
 
+The Figma visual redesign is implemented on `codex/figma-ui-redesign`; see [its implementation and verification record](./docs/design/FIGMA_REDESIGN.md).
+
 1. Continue visual refinement and everyday physical-device testing.
 2. Add diary import/restore before relying on JSON export as a complete backup workflow.
 3. Set up durable app distribution/signing, such as TestFlight.

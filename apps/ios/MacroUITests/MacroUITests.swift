@@ -2,6 +2,53 @@ import XCTest
 
 @MainActor
 final class MacroUITests: XCTestCase {
+    func testRedesignScreensDetailsAndHistoricalRange() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        XCTAssertTrue(app.buttons["toggleMealDetails"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("2,684"))
+        attach(app, "Redesign Home")
+        app.buttons["toggleMealDetails"].tap()
+        XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, "Expanded")
+        attach(app, "Redesign expanded meal")
+        app.buttons["toggleMealDetails"].tap()
+        XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, "Collapsed")
+        app.tabBars.buttons["Progress"].tap()
+        XCTAssertTrue(app.staticTexts["Calories"].waitForExistence(timeout: 5))
+        attach(app, "Redesign Progress")
+        let currentDates = app.staticTexts["progressDates"].label
+        app.buttons["Previous period"].tap()
+        XCTAssertNotEqual(app.staticTexts["progressDates"].label, currentDates)
+        app.buttons["Current period"].tap()
+        XCTAssertEqual(app.staticTexts["progressDates"].label, currentDates)
+        app.segmentedControls["progressRange"].buttons["30 days"].tap()
+        XCTAssertTrue(app.staticTexts["4 of 30 days logged"].exists)
+        app.swipeUp()
+        attach(app, "Redesign lower charts")
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["targetCalories"].label.contains("3,300"))
+        attach(app, "Redesign Profile")
+        app.swipeUp()
+        attach(app, "Redesign Profile preferences")
+        app.buttons["privacySettings"].tap()
+        XCTAssertTrue(app.buttons["Export diary"].waitForExistence(timeout: 5))
+        attach(app, "Redesign Privacy")
+        app.buttons["Done"].tap()
+    }
+
+    func testRedesignVoicePresentation() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures", "--redesign-voice"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["recordingInput"].exists)
+        attach(app, "Redesign voice reference")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["addMeal"].waitForExistence(timeout: 5))
+    }
+
     func testTypedLogCorrectionUndoAndNavigation() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -20,6 +67,7 @@ final class MacroUITests: XCTestCase {
         app.buttons["Dismiss"].firstMatch.tap()
         card.tap()
         attach(app, "Expanded meal")
+        reveal(app.buttons["correctMeal"], in: app)
         app.buttons["correctMeal"].tap()
         let correction = app.textViews["mealDescription"]
         XCTAssertTrue(correction.waitForExistence(timeout: 5))
@@ -57,6 +105,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("200"))
         app.buttons["Dismiss"].firstMatch.tap()
         app.buttons["mealCard"].firstMatch.tap()
+        reveal(app.buttons["editMeal"], in: app)
         app.buttons["editMeal"].tap()
         XCTAssertTrue(app.buttons["saveManualMeal"].waitForExistence(timeout: 5))
         replace(app.textFields["foodCalories0"], with: "300")
@@ -64,6 +113,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.buttons["undoChange"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("300"))
         app.buttons["Dismiss"].firstMatch.tap()
+        reveal(app.buttons["deleteMeal"], in: app)
         app.buttons["deleteMeal"].tap()
         app.buttons["Delete meal"].tap()
         XCTAssertTrue(app.staticTexts["No meals logged"].waitForExistence(timeout: 5))
@@ -164,6 +214,13 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(button.isHittable)
         // The default activation point can miss this keyboard-resized sheet.
         button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<4 {
+            if element.exists && element.frame.maxY < app.frame.height - 180 && element.frame.minY > 80 { return }
+            app.swipeUp()
+        }
     }
 
     private func replace(_ field: XCUIElement, with text: String) {

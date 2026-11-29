@@ -1,7 +1,7 @@
 # Macro: Native Swift Implementation
 
 Date: 2026-10-22
-Status: Native implementation added. See [local development and testing](./SWIFT_LOCAL_DEV.md) for the implemented entry point, configuration, verification, and remaining device checks. The outline below records the accepted technical design; small helpers were consolidated into `StoredModels.swift`, `MacroTheme.swift`, and `DiaryCalendar.swift` rather than separate files.
+Status: Native implementation added. See [local development and testing](./SWIFT_LOCAL_DEV.md) for the implemented entry point, configuration, verification, and remaining device checks. The outline below records the accepted technical design; small helpers were consolidated into `StoredModels.swift`, `MacroTheme.swift`, and `DiaryCalendar.swift` rather than separate files. The [Figma redesign record](./design/FIGMA_REDESIGN.md) supersedes this outline's original visual targets, palette, texture, and typography.
 
 ## Decision
 

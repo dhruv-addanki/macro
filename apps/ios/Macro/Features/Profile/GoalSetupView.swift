@@ -27,14 +27,16 @@ struct GoalSetupView: View {
                     Picker("Goal", selection: $goal) {
                         Text("Lose").tag("lose"); Text("Maintain").tag("maintain"); Text("Gain").tag("gain")
                     }
-                }
+                }.listRowBackground(MacroTheme.panel)
                 Section {
                     Button("Calculate & save", systemImage: "checkmark") { calculate() }
-                    Text("Adult starting estimate. Use manual targets for pregnancy, breastfeeding, or a prescribed diet.").font(.caption).foregroundStyle(MacroTheme.secondary)
-                }
-                if let error { Section { ErrorLabel(message: error) } }
+                        .buttonStyle(PrimaryActionStyle()).frame(maxWidth: .infinity)
+                    Text("Adult starting estimate. Use manual targets for pregnancy, breastfeeding, or a prescribed diet.")
+                        .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
+                }.listRowBackground(MacroTheme.panel)
+                if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
             }
-            .scrollContentBackground(.hidden).macroPage()
+            .macroForm()
             .navigationTitle("Calculate goal").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly) } }
             .onAppear {
@@ -43,7 +45,7 @@ struct GoalSetupView: View {
                 weight = imperial ? store.profile.weightKG * 2.20462 : store.profile.weightKG
                 sex = store.profile.formulaSex; activity = store.profile.activity; goal = store.profile.goalType
             }
-        }.preferredColorScheme(.dark).tint(.white)
+        }.preferredColorScheme(.dark).tint(MacroTheme.accent)
     }
 
     private func number(_ title: String, value: Binding<Double>) -> some View {
