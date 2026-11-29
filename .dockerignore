@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/src/**
+!packages/shared/package.json
+!packages/shared/tsconfig.json
+!packages/shared/src/**
+!deploy/voice/Dockerfile
+!deploy/voice/railway.json
+!scripts/package-voice.mjs
