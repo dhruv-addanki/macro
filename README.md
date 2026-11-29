@@ -5,10 +5,12 @@ Macro is a native SwiftUI iPhone app for low-friction calorie and macro tracking
 The only backend is **Macro Voice API**, hosted at `https://macro-voice-api-production.up.railway.app`. It handles both steps of voice logging:
 
 1. The iPhone uploads a recording to `POST /v1/audio/transcribe`. Railway calls OpenAI transcription and returns the transcript.
-2. The iPhone sends the transcript to `POST /v1/meals/interpret`. Railway calls OpenAI for a validated nutrition estimate or correction.
+2. The iPhone displays the transcript in the meal composer. On Send prompt, it sends text and/or photos to `POST /v1/meals/interpret`. Railway calls OpenAI for a validated nutrition estimate or correction.
 3. The iPhone applies the result to its local diary.
 
 Typed logging starts at step 2. The OpenAI key stays on Railway. A Mac server is not needed for the configured phone.
+
+The plus button opens the composer without recording. It accepts up to ten photos from the system picker or camera, voice context appended to editable text, or either input alone. Blank submissions are blocked. See [photo and voice context](./docs/PHOTO_VOICE_CONTEXT.md) for limits, storage, and backend-first rollout requirements.
 
 Explicit references such as “the same garlic bread we logged last time” trigger a hidden lookup across the phone's local diary. Only matching food snapshots go to the API, which reuses their macros at the newly spoken quantity. Ordinary logs send no history. Logging never asks follow-up questions; unmatched foods are estimated and can be edited afterward. See [food history](./docs/FOOD_HISTORY.md) for the protocol, tests, and rollout order.
 
@@ -50,6 +52,7 @@ node scripts/test-voice-package.mjs
 - [Build status and next work](./BUILD_PLAN.md)
 - [Voice-first design brief](./docs/VOICE_FIRST_V1_BRIEF.md)
 - [Figma redesign and rendered preview](./docs/design/FIGMA_REDESIGN.md)
+- [Photo and voice context](./docs/PHOTO_VOICE_CONTEXT.md)
 - [Swift implementation outline](./docs/SWIFT_IMPLEMENTATION_PLAN.md)
 - [Local development](./docs/SWIFT_LOCAL_DEV.md)
 - [Hosted API and deployment](./docs/SWIFT_HOSTED_API.md)

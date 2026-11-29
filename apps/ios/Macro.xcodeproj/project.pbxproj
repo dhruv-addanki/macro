@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A77C00000000000000000111 /* MealPhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000121 /* MealPhotoStore.swift */; };
+		A77C00000000000000000112 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000122 /* PhotoCaptureView.swift */; };
+		A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000123 /* MealPhotoThumbnail.swift */; };
+		A77C00000000000000000114 /* PhotoContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000124 /* PhotoContextTests.swift */; };
 		044CA3539D62A3DE9F830948 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948F8897AFBFABE7F8C99611 /* ProfileView.swift */; };
 		090FFF3B9C760AC47BD90316 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A1F1A45E58D12273899C64 /* AudioRecorder.swift */; };
 		09C78BEC6F6FA08D7A014605 /* RedesignFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB07A016B576AAEF1E7314FF /* RedesignFixtures.swift */; };
@@ -66,6 +70,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A77C00000000000000000121 /* MealPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Services/MealPhotoStore.swift; sourceTree = "<group>"; };
+		A77C00000000000000000122 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/PhotoCaptureView.swift; sourceTree = "<group>"; };
+		A77C00000000000000000123 /* MealPhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/MealPhotoThumbnail.swift; sourceTree = "<group>"; };
+		A77C00000000000000000124 /* PhotoContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/PhotoContextTests.swift; sourceTree = "<group>"; };
 		0241EFF9C6482410879309EA /* ManualMealEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ManualMealEditor.swift; path = Features/Logging/ManualMealEditor.swift; sourceTree = "<group>"; };
 		05A91D374FA65192C18005FB /* RedesignTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTests.swift; path = MacroTests/RedesignTests.swift; sourceTree = "<group>"; };
 		06D73649ACB1464CB8A85D7C /* Debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
@@ -149,6 +157,10 @@
 				778506CA93340FA0B6501169 /* MacroTests */,
 				D493971FA4092B543B02C74F /* MacroUITests */,
 				A60DF81122A07A9ACD6C97FB /* MacroTypography.swift */,
+				A77C00000000000000000121 /* MealPhotoStore.swift */,
+				A77C00000000000000000122 /* PhotoCaptureView.swift */,
+				A77C00000000000000000123 /* MealPhotoThumbnail.swift */,
+				A77C00000000000000000124 /* PhotoContextTests.swift */,
 				2743B6234FD07E1105D65031 /* DailySummaryView.swift */,
 				DFDFAB477BF06E45B2A74A48 /* HankenGrotesk-Medium.ttf */,
 				EF2C2E8D1C824F0A8AA385E3 /* HankenGrotesk-OFL.txt */,
@@ -371,6 +383,7 @@
 				BDA988C663884E2D1EDF3EF4 /* DiaryTests.swift in Sources */,
 				5A42355225FE25D02F9340FD /* FoodHistoryTests.swift in Sources */,
 				60E2ED49D79FB423325AA461 /* RedesignTests.swift in Sources */,
+				A77C00000000000000000114 /* PhotoContextTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,6 +412,9 @@
 				A9DDD017BBF27ED94674753C /* LoggingController.swift in Sources */,
 				EDFADE143CF508205E77E8C2 /* FoodHistorySearch.swift in Sources */,
 				F52725BE5792A492F4F9822F /* MacroTypography.swift in Sources */,
+				A77C00000000000000000111 /* MealPhotoStore.swift in Sources */,
+				A77C00000000000000000112 /* PhotoCaptureView.swift in Sources */,
+				A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */,
 				0D30F38890FCB9D279C625F2 /* DailySummaryView.swift in Sources */,
 				09C78BEC6F6FA08D7A014605 /* RedesignFixtures.swift in Sources */,
 			);

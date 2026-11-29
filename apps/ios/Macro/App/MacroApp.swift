@@ -41,7 +41,15 @@ struct MacroApp: App {
             .preferredColorScheme(.dark)
             .tint(MacroTheme.accent)
             .font(MacroTypography.text(16))
-            .task { if store == nil { start() } }
+            .task {
+                if store == nil { start() }
+                #if DEBUG
+                if let logging {
+                    do { try await RedesignFixtures.populateComposer(logging) }
+                    catch { logging.errorMessage = error.localizedDescription }
+                }
+                #endif
+            }
         }
     }
 

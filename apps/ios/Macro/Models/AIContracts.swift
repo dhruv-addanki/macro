@@ -103,9 +103,10 @@ struct InterpretRequest: Codable, Sendable {
     var recentLogs: [LogContext]
     var previousQuestion: String?
     var history: FoodHistory? = nil
+    var images: [MealImageInput]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history
+        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history, images
     }
 
     func encode(to encoder: Encoder) throws {
@@ -120,6 +121,7 @@ struct InterpretRequest: Codable, Sendable {
         try c.encode(recentLogs, forKey: .recentLogs)
         try c.encode(previousQuestion, forKey: .previousQuestion)
         try c.encodeIfPresent(history, forKey: .history)
+        try c.encodeIfPresent(images, forKey: .images)
     }
 }
 

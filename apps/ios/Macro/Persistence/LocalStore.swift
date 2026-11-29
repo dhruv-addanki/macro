@@ -22,6 +22,7 @@ struct DiaryUndo {
 @MainActor @Observable
 final class LocalStore {
     let container: ModelContainer
+    let photoStore: MealPhotoStore
     private var context: ModelContext { container.mainContext }
     private(set) var logs: [MealLog] = []
     private(set) var goals: [NutritionGoal] = []
@@ -30,6 +31,13 @@ final class LocalStore {
     var undoAction: DiaryUndo?
 
     init(inMemory: Bool = false, url: URL? = nil) throws {
+        if let url {
+            photoStore = MealPhotoStore(root: url.deletingLastPathComponent().appendingPathComponent("MealPhotos"))
+        } else if inMemory {
+            photoStore = MealPhotoStore(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        } else {
+            photoStore = MealPhotoStore()
+        }
         let schema = Schema(versionedSchema: MacroSchemaV1.self)
         let configuration: ModelConfiguration
         if let url {
@@ -89,8 +97,11 @@ final class LocalStore {
         let path = draft.recordingPath
         draft.state = "canceled"
         draft.recordingPath = nil
+        draft.requestData = nil
+        draft.responseData = nil
         try save()
         if let path { try? FileManager.default.removeItem(atPath: path) }
+        photoStore.removeAll(for: draft.id)
     }
 
     @discardableResult
@@ -126,6 +137,7 @@ final class LocalStore {
             submission.responseData = try JSONEncoder().encode(result)
             submission.state = "completed"
             submission.errorMessage = nil
+            submission.requestData = nil
             try context.save()
         } catch {
             context.rollback()
@@ -135,6 +147,7 @@ final class LocalStore {
         undoAction = DiaryUndo(label: result.action == "create" ? "Meal logged" : "Meal updated", before: before, after: Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.revision) }), deletedIDs: [])
         let ids = changed.map(\.id)
         try refresh()
+        photoStore.removeAll(for: submission.id)
         if let path = submission.recordingPath { try? FileManager.default.removeItem(atPath: path); submission.recordingPath = nil; try? save() }
         return ids
     }
@@ -299,14 +312,17 @@ final class LocalStore {
 
     func clearData() throws {
         var recordingPaths: [String] = []
+        var submissionIDs: [UUID] = []
         for record in logs { context.delete(record) }
         for record in goals { context.delete(record) }
         for record in try context.fetch(FetchDescriptor<PendingSubmission>()) {
+            submissionIDs.append(record.id)
             if let path = record.recordingPath { recordingPaths.append(path) }
             context.delete(record)
         }
         try save()
         for path in recordingPaths { try? FileManager.default.removeItem(atPath: path) }
+        for id in submissionIDs { photoStore.removeAll(for: id) }
         undoAction = nil
     }
 

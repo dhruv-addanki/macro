@@ -65,7 +65,7 @@ struct HomeView: View {
                 HStack {
                     Spacer()
                     Button {
-                        logging.begin(date: selectedDate, record: !ProcessInfo.processInfo.arguments.contains("--uitesting"))
+                        logging.begin(date: selectedDate)
                     } label: { Image("Add").frame(width: 56, height: 56) }
                         .buttonStyle(PrimaryActionStyle()).accessibilityLabel("Log meal").accessibilityIdentifier("addMeal")
                 }
@@ -111,7 +111,7 @@ struct HomeView: View {
                         .background(MacroTheme.accent.opacity(0.08), in: .rect(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Unfinished meal").font(MacroTypography.text(15, weight: .medium))
-                        Text(draft.text.isEmpty ? "Recording draft" : draft.text)
+                        Text(draft.text.isEmpty ? "Meal draft" : draft.text)
                             .font(MacroTypography.text(12, relativeTo: .caption)).lineLimit(2).foregroundStyle(MacroTheme.muted)
                     }
                     Spacer()

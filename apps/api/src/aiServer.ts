@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { VoiceInterpretRequestSchema, validateVoiceResult } from "@macro/shared";
+import { MAX_MEAL_REQUEST_BYTES, VoiceInterpretRequestSchema, validateVoiceResult } from "@macro/shared";
 import { z, ZodError } from "zod";
 import { readVoiceEnv, type VoiceEnv } from "./lib/voiceEnv";
 import { VoiceAccess } from "./lib/voiceAccess";
@@ -50,7 +50,13 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
   app.get("/health", async () => ({ ok: true, service: "macro-voice" }));
   app.get("/v1/status", async () => ({ ok: true, service: "macro-voice", openaiConfigured: Boolean(env.key), model: env.model, transcriptionModel: env.transcriptionModel }));
 
-  app.post("/v1/meals/interpret", async (request) => {
+  app.post("/v1/meals/interpret", { bodyLimit: MAX_MEAL_REQUEST_BYTES }, async (request) => {
+    if (request.body && typeof request.body === "object" && !Array.isArray(request.body)) {
+      const { images: _images, ...context } = request.body as Record<string, unknown>;
+      if (Buffer.byteLength(JSON.stringify(context), "utf8") > 128 * 1024) {
+        throw Object.assign(new Error("The meal description or diary context is too large."), { statusCode: 413 });
+      }
+    }
     const input = VoiceInterpretRequestSchema.parse(request.body);
     const hash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
     return deduplicate(`${principals.get(request)}:meal:${input.requestID}`, hash, async () => validateVoiceResult(await ai.interpret(input), input));

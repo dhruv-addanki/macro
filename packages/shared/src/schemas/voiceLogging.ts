@@ -1,6 +1,34 @@
 import { z } from "zod";
 
 const number = z.number().finite().min(0).max(100000);
+export const MAX_MEAL_PHOTOS = 10;
+export const MAX_MEAL_PHOTO_BYTES = 1024 * 1024;
+const maxPhotoBase64 = 4 * Math.ceil(MAX_MEAL_PHOTO_BYTES / 3);
+export const MAX_MEAL_REQUEST_BYTES = MAX_MEAL_PHOTOS * maxPhotoBase64 + 128 * 1024;
+
+export const MealPhotoSchema = z.object({
+  mimeType: z.enum(["image/jpeg", "image/png"]),
+  base64: z.string().min(1).max(maxPhotoBase64).base64()
+}).strict().superRefine((photo, ctx) => {
+  const padding = photo.base64.endsWith("==") ? 2 : photo.base64.endsWith("=") ? 1 : 0;
+  if (photo.base64.length * 3 / 4 - padding > MAX_MEAL_PHOTO_BYTES) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Each photo must be 1 MB or smaller" });
+  }
+  const signature = photo.mimeType === "image/jpeg" ? "/9j/" : "iVBORw0KGgo";
+  if (!photo.base64.startsWith(signature)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Photo content does not match its image format" });
+  }
+});
+
+const mealPhotos = z.preprocess((value, ctx) => {
+  // Reject the collection before Zod walks its elements; a larger photo-body
+  // allowance must not turn an oversized array into millions of issues.
+  if (Array.isArray(value) && value.length > MAX_MEAL_PHOTOS) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add up to 10 photos per meal", fatal: true });
+    return z.NEVER;
+  }
+  return value;
+}, z.array(MealPhotoSchema).max(MAX_MEAL_PHOTOS));
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T12:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
@@ -86,7 +114,8 @@ export const FoodHistorySchema = z.object({
 
 export const VoiceInterpretRequestSchema = z.object({
   requestID: z.string().uuid(),
-  text: z.string().trim().min(1).max(8000),
+  text: z.string().trim().max(8000),
+  images: mealPhotos.optional(),
   selectedDate: dateKey,
   captureDate: dateKey,
   capturedAt: z.string().datetime({ offset: true }),
@@ -98,6 +127,9 @@ export const VoiceInterpretRequestSchema = z.object({
   previousQuestion: z.string().max(1000).nullable(),
   history: FoodHistorySchema.optional()
 }).strict().superRefine((value, ctx) => {
+  if (!value.text && !value.images?.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add photos or describe your meal before sending" });
+  }
   if (value.history && (value.recentLogs.length || value.previousQuestion !== null)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "History-enabled requests use only explicit lookup matches" });
   }

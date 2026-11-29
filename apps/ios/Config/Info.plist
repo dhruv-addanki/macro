@@ -38,6 +38,8 @@
 	<string>Connect to the Macro API running on your Mac during local testing.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record meal descriptions to estimate and log your nutrition.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Add photos of food, portions, and nutrition labels to your meal context.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

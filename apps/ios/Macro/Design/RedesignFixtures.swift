@@ -1,8 +1,24 @@
 #if DEBUG
 import Foundation
+import UIKit
 
 // These fixtures are available only with the isolated, in-memory UI test store.
 enum RedesignFixtures {
+    @MainActor static func populateComposer(_ logging: LoggingController) async throws {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--uitesting"), arguments.contains("--composer-photos"), logging.draft == nil else { return }
+        logging.begin(date: DiaryCalendar.key(Date()))
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 600, height: 800))
+            "NUTRITION FACTS\n\nSynthetic test label\nPlain Greek yogurt\n\nServing size 170 g\n\nCalories 100\nProtein 17 g\nTotal fat 0 g\nCarbohydrate 8 g".draw(
+                in: CGRect(x: 40, y: 40, width: 520, height: 720),
+                withAttributes: [.font: UIFont.systemFont(ofSize: 32, weight: .medium), .foregroundColor: UIColor.black])
+        }
+        try await logging.addPhoto(image)
+        if arguments.contains("--composer-text") { logging.text = "I ate two servings of the yogurt in the label." }
+    }
+
     static var enabled: Bool {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.contains("--uitesting") && arguments.contains("--redesign-fixtures")

@@ -50,19 +50,14 @@ struct AppRootView: View {
             }
         }
         .sheet(isPresented: $logging.presented, onDismiss: {
-            logging.audio.stop()
-            if let draft = logging.draft, !["completed", "canceled"].contains(draft.state) {
-                draft.text = logging.text
-                if draft.state == "recording" { draft.state = "draft" }
-                try? store.save()
-            }
+            logging.saveDraft()
         }) {
             VoiceLogSheet(detent: $loggingDetent)
                 .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(542), .large], selection: $loggingDetent)
                 .presentationDragIndicator(.visible)
                 .presentationBackground(.ultraThinMaterial)
                 .presentationCornerRadius(36)
-                .interactiveDismissDisabled(logging.busy || logging.audio.isRecording)
+                .interactiveDismissDisabled(logging.busy || logging.audio.isRecording || logging.importingPhotos)
         }
         .onChange(of: logging.completedDate) { _, date in
             if let date { selectedDate = date; selection = 0 }
