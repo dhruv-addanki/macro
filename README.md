@@ -28,6 +28,7 @@ The legacy Expo app, server-owned diary, database migrations, photo/barcode serv
 ## Development
 
 Use `master` as the starting point and pull request target for new work.
+Railway builds and deploys the Voice API automatically from pushes to `master`. See [hosted API operations](./docs/SWIFT_HOSTED_API.md) for verification and rollback.
 
 Use Node 22+ and Xcode with iOS 26+ support.
 

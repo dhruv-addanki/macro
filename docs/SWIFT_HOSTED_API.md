@@ -29,7 +29,17 @@ This is an operation cap, not a hard dollar spending cap. Model usage varies and
 
 Required production variables: `NODE_ENV=production`, `OPENAI_API_KEY`, `MACRO_VOICE_CLIENT_HASHES`, `MACRO_VOICE_USAGE_FILE=/data/usage.json`, `MACRO_VOICE_DAILY_LIMIT=60`, `MACRO_VOICE_HOST=0.0.0.0`, `PORT=8080`, and the existing model/reasoning settings. Startup refuses missing production credentials, missing usage storage configuration, or invalid limits.
 
-## Rebuild And Deploy
+## Automatic Deployment
+
+The existing production service is linked to `dhruv-addanki/macro` on GitHub, with `master` as the trigger branch and no commit pin. A push to `master`, including a PR merge, triggers a Railway build. Pushes to other branches do not deploy this service. Deployment does not update the iPhone app.
+
+The root `Dockerfile` type-checks and tests the API on Node 22, then reuses the voice-only packager. The runtime image contains the production bundle and dependencies only. The `.dockerignore` allowlist excludes local settings, credentials, and iOS data. The Railway health check, runtime variables, and `/data` usage volume are configured on the existing service. No database migration is required.
+
+After merging, verify the deployed branch and commit under [Macro Voice API in Railway](https://railway.com/project/fa53f77d-cdde-41d2-81f5-fb80fbfdc63f/service/4bab0415-0dba-4b5f-8a9f-5807fee3e789), wait for a successful deployment, and run the hosted checks below. If a release needs reverting, revert the offending commit on `master` so it remains the source of truth. Railway deployment rollback is available for urgent recovery.
+
+## Manual Recovery Package
+
+Normal releases do not require a CLI upload. Keep the curated local package as a recovery option only:
 
 ```sh
 npm run package:voice
@@ -42,7 +52,7 @@ railway up .macro-data/voice-deploy --path-as-root --no-gitignore \
 
 The packager bundles only the voice server/shared schema and writes a five-file upload directory. External dependencies are pinned to locally installed versions with a generated lockfile. It refuses unexpected files in that directory. The isolated package smoke test installs those dependencies and checks actual HTTP health/auth without calling OpenAI. Local environment files, credentials, and iOS data are excluded.
 
-The current deployment is a local-source upload, not a GitHub autodeploy. Future source edits need an explicit package/test/upload. Deploy only the curated package; no database migration command is required.
+For emergency CLI uploads, use a clean checkout of the intended commit and upload only the curated directory. Verify the GitHub `master` source connection afterward.
 
 ## Device Provisioning
 
