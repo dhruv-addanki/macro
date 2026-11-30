@@ -50,7 +50,7 @@ OpenAI receives native Responses `input_image` blocks with high detail, not base
 
 No new production environment variables or API keys are required. The existing interpretation model must support image input. The current configured `gpt-6-luna`/`xhigh` passed the synthetic vision checks below.
 
-1. From `master`, package, smoke-test, and explicitly deploy the photo-aware API using the existing hosted-API instructions. The hosted service is a curated local-source upload, not a GitHub autodeploy.
+1. Verify that Railway has successfully deployed the photo-aware API from `master`. See [hosted API operations](./SWIFT_HOSTED_API.md) for the automatic deployment and smoke checks.
 2. Only after that deployment succeeds, build/install the photo-aware app in place with the same bundle ID and signing team. Do not uninstall or clear the user's diary/Keychain. Old text-only clients remain compatible with the new server.
 3. Check camera authorization/capture, real photo-library selection, voice transcription followed by explicit Send, and a combined estimate on an unlocked physical phone. Do not use a live Device Hub screen-control session while recording audio.
 

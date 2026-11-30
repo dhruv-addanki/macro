@@ -3,7 +3,7 @@
 ## Active Architecture
 
 - Native iOS 26+ SwiftUI app in `apps/ios`, with SwiftData, Swift Charts, Apple audio recording, and native Liquid Glass.
-- Authenticated Fastify Voice API in `apps/api`, hosted on Railway.
+- Authenticated Fastify Voice API in `apps/api`, deployed on Railway from GitHub `master`.
 - Shared structured request/result validation in `packages/shared`.
 - OpenAI transcription and nutrition interpretation both run through the hosted Voice API.
 - The iPhone owns the diary. Railway's `voice-usage` volume stores only the API operation counter.
@@ -30,7 +30,7 @@ Railway retirement and its verification status are recorded in [SWIFT_VERIFICATI
 
 See the [Figma redesign implementation and verification record](./docs/design/FIGMA_REDESIGN.md).
 
-1. Deploy the photo-aware API before updating the phone app, then verify real camera capture and combined voice/photo logging. Continue visual refinement and everyday physical-device testing.
+1. Confirm the latest Railway deployment before updating the phone app, then verify real camera capture and combined voice/photo logging. Continue visual refinement and everyday physical-device testing.
 2. Add diary import/restore before relying on JSON export as a complete backup workflow.
 3. Set up durable app distribution/signing, such as TestFlight.
 4. Before public signup, implement appropriate user access/provisioning and usage controls.
