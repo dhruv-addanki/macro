@@ -46,11 +46,19 @@ struct AIClient: MealAI {
         }
     }
 
-    func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult {
+    func interpretationRequest(_ input: InterpretRequest, configuration: ProxyConfiguration) throws -> URLRequest {
         var request = request(path: "v1/meals/interpret", configuration: configuration)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(input)
+        let encoder = JSONEncoder()
+        // The API's wire-size budget assumes base64 slashes are not escaped.
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        request.httpBody = try encoder.encode(input)
+        return request
+    }
+
+    func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult {
+        let request = try interpretationRequest(input, configuration: configuration)
         let result = try await perform(request, as: InterpretResult.self)
         try result.validate()
         return result

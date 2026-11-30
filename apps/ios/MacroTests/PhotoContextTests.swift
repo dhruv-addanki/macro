@@ -42,6 +42,25 @@ import UIKit
         #expect(store.logs.isEmpty)
     }
 
+    @Test func tenMaximumSizePhotosFitTheHTTPBodyLimit() throws {
+        // Full-size wire fixture with enough base64 slashes to exceed the limit if escaped.
+        let slashBytes = 16 * 1024
+        var photo = Data(repeating: 0xff, count: slashBytes)
+        photo.append(Data(repeating: 0, count: MealPhotoStore.maxBytes - slashBytes))
+        let images = Array(repeating: MealImageInput(base64: photo.base64EncodedString()), count: MealPhotoStore.limit)
+        let input = InterpretRequest(
+            requestID: UUID().uuidString, text: "Two servings from the label", selectedDate: "2026-11-29",
+            captureDate: "2026-11-29", capturedAt: "2026-11-29T19:00:00Z", timeZone: "America/New_York",
+            target: nil, recentLogs: [], previousQuestion: nil, history: .initial, images: images
+        )
+        let config = ProxyConfiguration(baseURL: try #require(URL(string: "https://example.test")), token: "test-token")
+        let request = try AIClient().interpretationRequest(input, configuration: config)
+        let body = try #require(request.httpBody)
+        // MAX_MEAL_REQUEST_BYTES in packages/shared/src/schemas/voiceLogging.ts.
+        #expect(body.count <= 14_112_112)
+        #expect(try JSONDecoder().decode(InterpretRequest.self, from: body).images == images)
+    }
+
     @Test func canceledPhotoImportCannotClearANewerImportsBusyState() throws {
         let store = try LocalStore(inMemory: true)
         let logging = controller(store, PhotoContextAI())
