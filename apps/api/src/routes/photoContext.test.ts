@@ -41,8 +41,9 @@ describe("photo and voice context", () => {
     } finally { await app.close(); }
   });
 
-  it("accepts a ten-photo body above the old text-only body limit and rejects oversized bodies", async () => {
-    const data = Buffer.concat([Buffer.from(image.base64, "base64"), Buffer.alloc(32 * 1024)]);
+  it("accepts ten maximum-size photos and rejects oversized request bodies", async () => {
+    const data = Buffer.alloc(MAX_MEAL_PHOTO_BYTES);
+    Buffer.from(image.base64, "base64").copy(data);
     const images = Array(10).fill({ ...image, base64: data.toString("base64") });
     const app = await buildVoiceServer({ env, ai: { interpret: async () => response, transcribe: async () => "A meal" } });
     try {
