@@ -1,11 +1,14 @@
 import OpenAI from "openai";
-import { voiceOutputJSONSchema, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
+import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, validateDiaryBatch, voiceOutputJSONSchema,
+  type DiaryBatchRequest, type DiaryBatchResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
 import type { VoiceEnv } from "../../lib/voiceEnv";
 import { voiceLoggingPrompt } from "./prompts/voiceLogging.v1";
-import { foodHistoryInstructions, resolveFoodHistory } from "./foodHistory";
+import { foodHistoryInstructions, resolveFoodHistory, resolveHistoricalLogs } from "./foodHistory";
+import { diaryBatchPrompt } from "./prompts/diaryBatch";
 
 export interface VoiceAI {
   interpret(input: VoiceInterpretRequest): Promise<VoiceInterpretResult>;
+  interpretBatch?(input: DiaryBatchRequest): Promise<DiaryBatchResult>;
   transcribe(data: Buffer, filename: string, mime: string): Promise<string>;
 }
 
@@ -15,14 +18,13 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
     if (!client) throw Object.assign(new Error("Add OPENAI_API_KEY to apps/api/.env.voice and restart the proxy."), { statusCode: 503, code: "openai_not_configured" });
     return client;
   };
-  return {
-    async interpret(input) {
+  async function propose(input: VoiceInterpretRequest | DiaryBatchRequest, prompt: string, name: string, schema: Record<string, unknown>) {
       const { images = [], ...context } = input;
       const response = await configured().responses.create({
         model: env.model, reasoning: { effort: env.effort }, max_output_tokens: 12000,
         store: false,
         input: [
-          { role: "system", content: voiceLoggingPrompt + "\n" + foodHistoryInstructions(input) },
+          { role: "system", content: prompt },
           { role: "user", content: [
             { type: "input_text", text: JSON.stringify(context) },
             ...images.map((image) => ({
@@ -31,10 +33,18 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
             }))
           ] }
         ],
-        text: { format: { type: "json_schema", name: "meal_diary_proposal", strict: true, schema: voiceOutputJSONSchema } }
+        text: { format: { type: "json_schema", name, strict: true, schema } }
       });
       if (!response.output_text) throw Object.assign(new Error("The model did not return a complete food estimate. Try again or enter it manually."), { statusCode: 502 });
-      return resolveFoodHistory(JSON.parse(response.output_text), input);
+      return JSON.parse(response.output_text) as unknown;
+  }
+  return {
+    async interpret(input) {
+      return resolveFoodHistory(await propose(input, voiceLoggingPrompt + "\n" + foodHistoryInstructions(input), "meal_diary_proposal", voiceOutputJSONSchema), input);
+    },
+    async interpretBatch(input) {
+      const result = DiaryBatchModelSchema.parse(await propose(input, diaryBatchPrompt(input), "meal_diary_batch", diaryBatchOutputJSONSchema));
+      return validateDiaryBatch({ ...result, logs: resolveHistoricalLogs(result.logs, input) }, input);
     },
     async transcribe(data, filename, mime) {
       const file = await OpenAI.toFile(data, filename, { type: mime });

@@ -109,16 +109,28 @@ final class LocalStore {
         try result.validate()
         if submission.state == "completed" { return [] }
         guard submission.state != "canceled" else { throw DiaryError.canceled }
-        guard ["create", "update"].contains(result.action) else { throw DiaryError.invalidFood }
+        guard ["create", "update", "batch"].contains(result.action) else { throw DiaryError.invalidFood }
+        let batch = result.action == "batch" ? try prepareBatchEdits(result, submission: submission) : []
         var before: [LogSnapshot] = []
         var changed: [MealLog] = []
+        var deleted = Set<UUID>()
         do {
-            if result.action == "create" {
+            if result.action == "create" || result.action == "batch" {
                 guard submission.targetID == nil else { throw DiaryError.missingTarget }
                 for proposed in result.logs {
                     let log = try MealLog(submissionID: submission.id, proposed: proposed, transcript: submission.text, capturedAt: submission.capturedAt, timeZone: submission.capturedTimeZone)
                     context.insert(log)
                     changed.append(log)
+                }
+                for (target, revised) in batch {
+                    before.append(snapshot(target))
+                    if let revised {
+                        try target.replace(with: revised)
+                        changed.append(target)
+                    } else {
+                        deleted.insert(target.id)
+                        context.delete(target)
+                    }
                 }
             } else {
                 guard let targetID = result.targetLogID.flatMap(UUID.init(uuidString:)),
@@ -144,12 +156,37 @@ final class LocalStore {
             try? refresh()
             throw error
         }
-        undoAction = DiaryUndo(label: result.action == "create" ? "Meal logged" : "Meal updated", before: before, after: Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.revision) }), deletedIDs: [])
+        var summary: [String] = []
+        if !result.logs.isEmpty && result.action != "update" { summary.append("\(result.logs.count) added") }
+        if before.count > deleted.count { summary.append("\(before.count - deleted.count) updated") }
+        if !deleted.isEmpty { summary.append("\(deleted.count) removed") }
+        let label = if result.action != "batch" || (result.logs.count == 1 && batch.isEmpty) {
+            result.action == "update" ? "Meal updated" : "Meal logged"
+        } else { summary.joined(separator: " · ") }
+        undoAction = DiaryUndo(label: label, before: before, after: Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.revision) }), deletedIDs: deleted)
         let ids = changed.map(\.id)
         try refresh()
         photoStore.removeAll(for: submission.id)
         if let path = submission.recordingPath { try? FileManager.default.removeItem(atPath: path); submission.recordingPath = nil; try? save() }
         return ids
+    }
+
+    private func prepareBatchEdits(_ result: InterpretResult, submission: PendingSubmission) throws -> [(MealLog, ProposedLog?)] {
+        guard result.schemaVersion == 2, submission.targetID == nil, let edits = result.edits,
+              let data = submission.requestData,
+              let request = try? JSONDecoder().decode(InterpretRequest.self, from: data),
+              let editContext = request.editContext, request.text == submission.text else { throw DiaryError.invalidFood }
+        let targets = Set(edits.map(\.mealID))
+        guard editContext.groups.allSatisfy({ group in
+            !group.truncated && group.matches.count == 1 && group.matches.allSatisfy { targets.contains($0.id) }
+        }), edits.isEmpty || editContext.phase == .resolved else { throw DiaryError.missingTarget }
+        let offered = editContext.groups.flatMap(\.matches)
+        return try edits.map { edit in
+            guard let candidate = offered.first(where: { $0.id == edit.mealID && $0.revision == edit.revision }),
+                  let meal = log(edit.mealID), meal.revision == candidate.revision,
+                  DiaryEditCandidate(meal, foods: meal.foods) == candidate else { throw DiaryError.staleCorrection }
+            return (meal, try edit.apply(to: meal.proposal))
+        }
     }
 
     func addManual(_ proposed: ProposedLog) throws {

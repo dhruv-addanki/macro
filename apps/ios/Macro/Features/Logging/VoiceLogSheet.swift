@@ -52,6 +52,11 @@ struct VoiceLogSheet: View {
                         }.font(MacroTypography.text(14)).frame(maxWidth: .infinity)
                             .accessibilityIdentifier("loggingProgress")
                     }
+                    if let question = logging.question {
+                        Label(question, systemImage: "questionmark.bubble")
+                            .font(MacroTypography.text(15, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14).macroPanel().accessibilityIdentifier("mealClarification")
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         SectionCaption(title: "Meal context")
                         TextEditor(text: $logging.text)
@@ -119,6 +124,7 @@ struct VoiceLogSheet: View {
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Allow camera access in Settings, or choose a photo from your library.") }
             .onChange(of: editorFocused) { _, focused in if focused { detent = .large } }
+            .onChange(of: logging.question, initial: true) { _, question in if question != nil { detent = .large } }
             .onChange(of: logging.photos.count, initial: true) { _, count in if count > 0 { detent = .large } }
             .onChange(of: logging.audio.isRecording) { wasRecording, isRecording in
                 if isRecording { editorFocused = false; detent = .large }

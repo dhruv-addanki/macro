@@ -202,6 +202,45 @@ final class MacroUITests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    func testComposerClarifiesAndUndoesMixedDiaryChanges() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--diary-batch-ui"]
+        app.launch()
+        let addManually = app.buttons["addManually"]
+        XCTAssertTrue(addManually.waitForExistence(timeout: 15))
+        addManually.tap()
+        let name = app.textFields["foodName0"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Sandwich")
+        replace(app.textFields["foodCalories0"], with: "400")
+        app.buttons["saveManualMeal"].tap()
+        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Dismiss"].firstMatch.tap()
+
+        app.buttons["addMeal"].tap()
+        let description = app.textViews["mealDescription"]
+        XCTAssertTrue(description.waitForExistence(timeout: 5))
+        description.tap()
+        description.typeText("Log a banana and change the sandwich to 200 calories.")
+        submitMeal(app)
+        let question = app.descendants(matching: .any)["mealClarification"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled)
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.hasPrefix("400"))
+        attach(app, "Compound meal clarification")
+
+        description.tap()
+        description.typeText(" It was today.")
+        submitMeal(app)
+        let undo = app.buttons["undoChange"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.hasPrefix("305"))
+        attach(app, "Compound meal result")
+        undo.tap()
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.hasPrefix("400"))
+    }
+
     func testManualMealEditDeleteAndGoalSave() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]

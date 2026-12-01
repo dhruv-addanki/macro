@@ -11,6 +11,8 @@
 		A77C00000000000000000112 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000122 /* PhotoCaptureView.swift */; };
 		A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000123 /* MealPhotoThumbnail.swift */; };
 		A77C00000000000000000114 /* PhotoContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000124 /* PhotoContextTests.swift */; };
+		A77C00000000000000000301 /* DiaryBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000311 /* DiaryBatch.swift */; };
+		A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000312 /* DiaryBatchTests.swift */; };
 		044CA3539D62A3DE9F830948 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948F8897AFBFABE7F8C99611 /* ProfileView.swift */; };
 		090FFF3B9C760AC47BD90316 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A1F1A45E58D12273899C64 /* AudioRecorder.swift */; };
 		09C78BEC6F6FA08D7A014605 /* RedesignFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB07A016B576AAEF1E7314FF /* RedesignFixtures.swift */; };
@@ -74,6 +76,8 @@
 		A77C00000000000000000122 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/PhotoCaptureView.swift; sourceTree = "<group>"; };
 		A77C00000000000000000123 /* MealPhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/MealPhotoThumbnail.swift; sourceTree = "<group>"; };
 		A77C00000000000000000124 /* PhotoContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/PhotoContextTests.swift; sourceTree = "<group>"; };
+		A77C00000000000000000311 /* DiaryBatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DiaryBatch.swift; sourceTree = "<group>"; };
+		A77C00000000000000000312 /* DiaryBatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/DiaryBatchTests.swift; sourceTree = "<group>"; };
 		0241EFF9C6482410879309EA /* ManualMealEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ManualMealEditor.swift; path = Features/Logging/ManualMealEditor.swift; sourceTree = "<group>"; };
 		05A91D374FA65192C18005FB /* RedesignTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTests.swift; path = MacroTests/RedesignTests.swift; sourceTree = "<group>"; };
 		06D73649ACB1464CB8A85D7C /* Debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
@@ -161,6 +165,7 @@
 				A77C00000000000000000122 /* PhotoCaptureView.swift */,
 				A77C00000000000000000123 /* MealPhotoThumbnail.swift */,
 				A77C00000000000000000124 /* PhotoContextTests.swift */,
+				A77C00000000000000000312 /* DiaryBatchTests.swift */,
 				2743B6234FD07E1105D65031 /* DailySummaryView.swift */,
 				DFDFAB477BF06E45B2A74A48 /* HankenGrotesk-Medium.ttf */,
 				EF2C2E8D1C824F0A8AA385E3 /* HankenGrotesk-OFL.txt */,
@@ -192,6 +197,7 @@
 				948F8897AFBFABE7F8C99611 /* ProfileView.swift */,
 				3F19FFC791903BE288ED8CF9 /* ProgressView.swift */,
 				4DABEA750DB19903255FB924 /* AIContracts.swift */,
+				A77C00000000000000000311 /* DiaryBatch.swift */,
 				3770D8C31356FEE941696201 /* StoredModels.swift */,
 				DB6DBBA1D80B1D5BA6DC8CE3 /* LocalStore.swift */,
 				7AD2E306A583911B73930BB2 /* AIClient.swift */,
@@ -384,6 +390,7 @@
 				5A42355225FE25D02F9340FD /* FoodHistoryTests.swift in Sources */,
 				60E2ED49D79FB423325AA461 /* RedesignTests.swift in Sources */,
 				A77C00000000000000000114 /* PhotoContextTests.swift in Sources */,
+				A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,6 +411,7 @@
 				044CA3539D62A3DE9F830948 /* ProfileView.swift in Sources */,
 				DFE301150F815F4725513635 /* ProgressView.swift in Sources */,
 				AD5876B6B6626803ED6A0C9A /* AIContracts.swift in Sources */,
+				A77C00000000000000000301 /* DiaryBatch.swift in Sources */,
 				9EB8263F16B7449849D7F064 /* StoredModels.swift in Sources */,
 				FF94689C5C82826B9D4FF9AA /* LocalStore.swift in Sources */,
 				D56BAE43E91E4D479AAA7F37 /* AIClient.swift in Sources */,

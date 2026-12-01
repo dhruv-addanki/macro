@@ -11,7 +11,7 @@
 5. OpenAI picks an appropriate food/brand and a portion ratio. The API validates that reference and multiplies the stored nutrients by the ratio, preserving unknown values as null. Omitted quantity means the previous portion; a new spoken quantity takes precedence. Unclear unit conversions get a reasonable assumption in the meal details. Unrelated foods are estimated separately. If no suitable match exists, estimate normally and record that assumption.
 6. The phone saves a new meal automatically. Reuse does not edit the old meal. Explicit correction targets keep their existing identity/revision checks and may preserve unchanged historical foods without another lookup.
 
-The resolved phase cannot request another lookup or ask a question. The new client rejects clarification responses from an incompatible server rather than showing a question. The optional history envelope keeps the API compatible with existing clients until upgraded; those clients retain the previous behavior.
+The v1 resolved phase cannot request another lookup or ask a question. The v2 composer reuses this nutrition lookup, but can also clarify ambiguous saved-meal edits. See [compound meal edits](./COMPOUND_MEAL_EDITS.md).
 
 ## Persistence and limits
 

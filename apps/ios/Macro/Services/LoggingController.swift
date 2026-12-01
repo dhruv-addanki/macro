@@ -9,6 +9,7 @@ final class LoggingController {
     private let ai: any MealAI
     private var task: Task<Void, Never>?
     private var operationID = UUID()
+    private var clarificationPrompt: String?
     private(set) var photos: [MealPhoto] = []
     private(set) var importingPhotos = false
     var draft: PendingSubmission?
@@ -21,11 +22,14 @@ final class LoggingController {
 
     var hasInput: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photos.isEmpty }
     var hasPendingRecording: Bool { draft?.recordingPath != nil }
-    var canSend: Bool { presented && hasInput && !busy && !importingPhotos && !audio.isRecording && !hasPendingRecording }
+    var question: String? { clarificationPrompt == nil ? nil : draft?.question }
+    private var awaitingAnswer: Bool { question != nil && text.trimmingCharacters(in: .whitespacesAndNewlines) == clarificationPrompt }
+    var canSend: Bool { presented && hasInput && !busy && !importingPhotos && !audio.isRecording && !hasPendingRecording && !awaitingAnswer }
     var sendHint: String? {
         if audio.isRecording { return "Stop recording to add your voice context." }
         if hasPendingRecording { return "Transcribe or discard the recording before sending." }
         if !hasInput { return "Add a photo or describe your meal before sending." }
+        if awaitingAnswer { return "Answer the question in your meal context before sending." }
         return nil
     }
 
@@ -43,6 +47,7 @@ final class LoggingController {
         phase = ""
         audio.stop()
         errorMessage = nil
+        clarificationPrompt = nil
         completedDate = nil
         text = ""
         photos = []
@@ -62,6 +67,10 @@ final class LoggingController {
         phase = ""
         self.draft = draft
         text = draft.text
+        if draft.question != nil, let data = draft.requestData,
+           let request = try? JSONDecoder().decode(InterpretRequest.self, from: data), request.editContext != nil {
+            clarificationPrompt = request.text
+        } else { clarificationPrompt = nil }
         photos = []
         errorMessage = draft.errorMessage
         do { photos = try store.photoStore.photos(for: draft.id) }
@@ -128,7 +137,7 @@ final class LoggingController {
             do {
                 try await audio.start()
                 guard isActive(operation, draft), !Task.isCancelled else { audio.discard(); return }
-                if draft.text != text { invalidateRequest(draft) }
+                if draft.text != text && question == nil { invalidateRequest(draft) }
                 draft.text = text
                 draft.recordingPath = audio.fileURL?.path
                 draft.state = "recording"
@@ -154,7 +163,7 @@ final class LoggingController {
         task = Task {
             defer { if operationID == operation { busy = false; phase = "" } }
             do {
-                if draft.text != text { invalidateRequest(draft) }
+                if draft.text != text && question == nil { invalidateRequest(draft) }
                 draft.text = text
                 draft.state = "transcribing"
                 try store.save()
@@ -168,7 +177,8 @@ final class LoggingController {
                 let existing = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 let combined = existing.isEmpty ? transcript : existing + "\n" + transcript
                 guard combined.count <= 8000 else { throw AIError.message("The combined description is too long. Shorten it before adding more voice context.") }
-                invalidateRequest(draft)
+                if question == nil { invalidateRequest(draft) }
+                else { draft.state = "draft"; draft.errorMessage = nil }
                 draft.text = combined
                 draft.recordingPath = nil
                 try store.save()
@@ -220,15 +230,19 @@ final class LoggingController {
                 let images = try await Task.detached { try photoStore.inputs(for: draftID) }.value
                 try Task.checkCancellation()
                 guard isActive(operation, draft) else { return }
+                let followUp = question
+                let useBatch = ai.supportsDiaryEdits && draft.targetID == nil
                 if entered != draft.text { invalidateRequest(draft); draft.text = entered }
                 var request: InterpretRequest
                 if let data = draft.requestData,
                    let cached = try? JSONDecoder().decode(InterpretRequest.self, from: data),
-                   cached.history != nil, cached.text == draft.text, (cached.images ?? []) == images {
+                   cached.history != nil, (cached.editContext != nil) == useBatch, followUp == nil,
+                   cached.text == draft.text, (cached.images ?? []) == images {
                     request = cached
                 } else {
                     draft.responseData = nil
                     draft.question = nil
+                    clarificationPrompt = nil
                     let target = draft.targetID.flatMap(store.log)
                     if let revision = draft.targetRevision, target?.revision != revision { throw DiaryError.staleCorrection }
                     request = InterpretRequest(
@@ -236,7 +250,8 @@ final class LoggingController {
                         captureDate: DiaryCalendar.key(draft.capturedAt, timeZone: TimeZone(identifier: draft.capturedTimeZone) ?? .current),
                         capturedAt: ISO8601DateFormatter().string(from: draft.capturedAt), timeZone: draft.capturedTimeZone,
                         target: target?.context, recentLogs: [], previousQuestion: nil, history: .initial,
-                        images: images.isEmpty ? nil : images
+                        images: images.isEmpty ? nil : images,
+                        editContext: useBatch ? DiaryEditContext(question: followUp) : nil
                     )
                     draft.requestData = try JSONEncoder().encode(request)
                 }
@@ -252,9 +267,16 @@ final class LoggingController {
                 try Task.checkCancellation()
                 guard isActive(operation, draft) else { return }
                 try result.validate()
+                guard result.schemaVersion == (useBatch ? 2 : 1) else { throw DiaryError.invalidFood }
                 if result.action == "lookup_history" {
-                    guard request.history?.phase == "initial", let queries = result.historyQueries else { throw DiaryError.invalidFood }
-                    request.history = FoodHistory(phase: "resolved", queries: queries, matches: store.foodHistory(matching: queries))
+                    guard request.history?.phase == "initial", request.editContext?.phase != .resolved else { throw DiaryError.invalidFood }
+                    if let queries = result.historyQueries {
+                        request.history = FoodHistory(phase: "resolved", queries: queries, matches: store.foodHistory(matching: queries))
+                    }
+                    if useBatch {
+                        request.editContext = store.diaryEditContext(for: result.editQueries ?? [], question: request.editContext?.question)
+                        try fitBatchContext(&request)
+                    }
                     request.requestID = UUID().uuidString
                     draft.requestData = try JSONEncoder().encode(request)
                     draft.responseData = nil
@@ -263,18 +285,32 @@ final class LoggingController {
                     try Task.checkCancellation()
                     guard isActive(operation, draft) else { return }
                     try result.validate()
+                    guard result.schemaVersion == (useBatch ? 2 : 1) else { throw DiaryError.invalidFood }
                 }
-                guard ["create", "update"].contains(result.action) else { throw DiaryError.invalidFood }
+                if useBatch, result.action == "clarify", let question = result.question {
+                    draft.question = question
+                    clarificationPrompt = request.text
+                    draft.responseData = nil
+                    draft.state = "draft"
+                    draft.errorMessage = nil
+                    try store.save()
+                    return
+                }
+                guard ["create", "update", "batch"].contains(result.action) else { throw DiaryError.invalidFood }
                 draft.responseData = try JSONEncoder().encode(result)
                 draft.state = "saving"
                 phase = "Saving"
                 try store.save()
                 _ = try store.commit(result, submission: draft)
                 photos = []
-                completedDate = result.logs.first?.date
+                let editDate = result.edits?.first.flatMap { edit in
+                    request.editContext?.groups.flatMap(\.matches).first { $0.id == edit.mealID }?.date
+                }
+                completedDate = result.logs.first?.date ?? editDate
                 presented = false
             } catch {
                 guard isActive(operation, draft), !Task.isCancelled, draft.state != "completed" else { return }
+                if case DiaryError.staleCorrection = error, draft.targetID == nil { invalidateRequest(draft) }
                 errorMessage = error.localizedDescription
                 draft.state = "failed"
                 draft.errorMessage = error.localizedDescription
@@ -286,7 +322,7 @@ final class LoggingController {
     func saveDraft() {
         guard let draft, !["completed", "canceled"].contains(draft.state) else { return }
         audio.stop()
-        if draft.text != text { invalidateRequest(draft) }
+        if draft.text != text && question == nil { invalidateRequest(draft) }
         draft.text = text
         if draft.state == "recording" { draft.state = "draft" }
         do { try store.save() } catch { errorMessage = error.localizedDescription }
@@ -326,8 +362,22 @@ final class LoggingController {
         draft.requestData = nil
         draft.responseData = nil
         draft.question = nil
+        clarificationPrompt = nil
         draft.errorMessage = nil
         draft.state = "draft"
+    }
+
+    private func fitBatchContext(_ request: inout InterpretRequest) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        var context = request
+        context.images = nil
+        // Keep the server's 128 KiB non-image budget without dropping edit targets.
+        while try encoder.encode(context).count > 120 * 1024 {
+            guard context.history?.matches.isEmpty == false else { throw DiaryError.invalidFood }
+            context.history?.matches.removeLast()
+        }
+        request.history = context.history
     }
 
     private func isActive(_ operation: UUID, _ draft: PendingSubmission) -> Bool {

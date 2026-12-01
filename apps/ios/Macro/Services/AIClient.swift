@@ -14,11 +14,15 @@ struct ProxyStatus: Decodable, Sendable {
 }
 
 protocol MealAI: Sendable {
+    var supportsDiaryEdits: Bool { get }
     func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String
 }
 
+extension MealAI { var supportsDiaryEdits: Bool { false } }
+
 struct AIClient: MealAI {
+    var supportsDiaryEdits: Bool { true }
     private struct Failure: Decodable { var message: String }
 
     private func request(path: String, configuration: ProxyConfiguration) -> URLRequest {
@@ -47,7 +51,7 @@ struct AIClient: MealAI {
     }
 
     func interpretationRequest(_ input: InterpretRequest, configuration: ProxyConfiguration) throws -> URLRequest {
-        var request = request(path: "v1/meals/interpret", configuration: configuration)
+        var request = request(path: input.editContext == nil ? "v1/meals/interpret" : "v2/meals/interpret", configuration: configuration)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let encoder = JSONEncoder()
@@ -61,6 +65,7 @@ struct AIClient: MealAI {
         let request = try interpretationRequest(input, configuration: configuration)
         let result = try await perform(request, as: InterpretResult.self)
         try result.validate()
+        guard result.schemaVersion == (input.editContext == nil ? 1 : 2) else { throw DiaryError.invalidFood }
         return result
     }
 
@@ -88,8 +93,24 @@ struct AIClient: MealAI {
 
 #if DEBUG
 struct UITestAI: MealAI {
+    var supportsDiaryEdits: Bool { ProcessInfo.processInfo.arguments.contains("--diary-batch-ui") }
+
     func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult {
         try await Task.sleep(for: .milliseconds(150))
+        if let context = input.editContext {
+            if context.phase == .initial {
+                guard context.question != nil else {
+                    return InterpretResult(schemaVersion: 2, action: "clarify", logs: [], question: "Which day was the sandwich?", edits: [])
+                }
+                let query = DiaryEditQuery(search: "Sandwich", date: input.selectedDate, latest: false)
+                return InterpretResult(schemaVersion: 2, action: "lookup_history", logs: [], editQueries: [query], edits: [])
+            }
+            guard let target = context.groups.first?.matches.first else { throw DiaryError.invalidFood }
+            let edit = DiaryMealEdit(mealID: target.id, revision: target.revision, deleteMeal: false,
+                changes: [.init(kind: .setNutrient, index: 0, nutrient: .calories, value: 200)])
+            let banana = FoodComponent(name: "Banana", portion: "1 medium", nutrition: Nutrition(calories: 105, proteinG: 1, fatG: 0, carbsG: 26))
+            return InterpretResult(schemaVersion: 2, action: "batch", logs: [ProposedLog(date: input.selectedDate, title: "Banana", foods: [banana], assumptions: [])], edits: [edit])
+        }
         if let target = input.target {
             var foods = target.foods
             if input.text.lowercased().contains("half") {

@@ -15,8 +15,12 @@ const modelResultSchema = VoiceInterpretResultSchema.innerType().extend({
 // so reused values cannot drift and unknown nutrients stay unknown.
 export function resolveFoodHistory(value: unknown, input: VoiceInterpretRequest): VoiceInterpretResult {
   const result = modelResultSchema.parse(value);
+  return validateVoiceResult({ ...result, logs: resolveHistoricalLogs(result.logs, input) }, input);
+}
+
+export function resolveHistoricalLogs(source: z.infer<typeof modelResultSchema>["logs"], input: VoiceInterpretRequest) {
   const matches = input.history?.phase === "resolved" ? input.history.matches : [];
-  const logs = result.logs.map((log) => ({ ...log, foods: log.foods.map(({ reuse, ...food }) => {
+  return source.map((log) => ({ ...log, foods: log.foods.map(({ reuse, ...food }) => {
     if (!reuse) {
       const preservedTarget = input.target?.foods.some((previous) =>
         previous.source === "history" && previous.name === food.name && previous.portion === food.portion &&
@@ -32,7 +36,6 @@ export function resolveFoodHistory(value: unknown, input: VoiceInterpretRequest)
     )) as VoiceNutrition;
     return { ...food, nutrition, source: "history" as const };
   }) }));
-  return validateVoiceResult({ ...result, logs }, input);
 }
 
 export function foodHistoryInstructions(input: VoiceInterpretRequest): string {

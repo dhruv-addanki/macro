@@ -2,7 +2,7 @@
 
 The Swift app uses `Macro Voice API` in the Railway `Macro` project at `https://macro-voice-api-production.up.railway.app`. It has no dependency on the retired API or PostgreSQL. See the verification log for Railway resource cleanup status.
 
-Both OpenAI steps are hosted in this service: `POST /v1/audio/transcribe` uploads audio to OpenAI and returns editable text; `POST /v1/meals/interpret` sends text, optional photos, and bounded diary context to OpenAI and returns a validated nutrition proposal. The iPhone submits estimation only on Send prompt and saves the result locally. Typed descriptions and photo-only input use the second endpoint directly. The photo-aware server must be deployed before distributing the photo-aware client; see [rollout](./PHOTO_VOICE_CONTEXT.md).
+Both OpenAI steps are hosted in this service: `POST /v1/audio/transcribe` uploads audio to OpenAI and returns editable text; `POST /v2/meals/interpret` sends text, optional photos, and bounded diary context to OpenAI and returns a validated proposal. The iPhone submits interpretation only on Send prompt and saves the result locally. Typed descriptions and photo-only input use the interpretation API directly. `POST /v1/meals/interpret` remains available for existing clients and per-meal corrections. Deploy the API before installing the updated client; see [compound meal edits](./COMPOUND_MEAL_EDITS.md).
 
 This is a private, provisioned-device beta, not an open registration service. TestFlight distribution is separate and is not part of this deployment.
 
@@ -23,7 +23,7 @@ The phone no longer depends on the Mac or the same Wi-Fi after its API connectio
 
 The service allows 30 authenticated HTTP requests per minute per credential, at most three concurrent AI operations, 8 MB audio uploads, and 60 AI operations per UTC day across the service. A transcription and an estimate count separately. Failed operations consume quota; a completed cached retry does not. The daily counter survives restarts and resets on the next UTC date. Invalid/missing state fails closed.
 
-Meal interpretation additionally allows up to ten inline JPEG/PNG photos, 1 MB decoded per photo. The larger body limit applies only to `/v1/meals/interpret`; its non-image context remains capped at 128 KB. The client produces metadata-free JPEGs. Remote image URLs and non-image formats are not accepted. Photos participate in request deduplication, including during explicit history lookup.
+Meal interpretation additionally allows up to ten inline JPEG/PNG photos, 1 MB decoded per photo. The larger body limit applies to both meal interpretation routes; non-image context remains capped at 128 KB. The client produces metadata-free JPEGs. Remote image URLs and non-image formats are not accepted. Photos participate in request deduplication, including during explicit history lookup.
 
 This is an operation cap, not a hard dollar spending cap. Model usage varies and the OpenAI SDK can retry upstream requests. Review provider usage separately. Do not increase replicas without replacing the single-process file counter with a concurrency-safe shared store.
 

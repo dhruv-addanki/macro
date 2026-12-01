@@ -1,6 +1,39 @@
 import Foundation
 
 extension LocalStore {
+    func diaryEditContext(for queries: [DiaryEditQuery], question: String?) -> DiaryEditContext {
+        // Reserve space in the interpretation request for the transcript and food reuse.
+        var remainingBytes = 56 * 1024
+        let encoder = JSONEncoder()
+        let groups = queries.map { query in
+            let terms = query.search.map(Self.foodSearchTerms) ?? []
+            let ranked = logs.reversed().compactMap { meal -> (DiaryEditCandidate, Int)? in
+                guard query.date == nil || query.date == meal.dateKey else { return nil }
+                let foods = meal.foods
+                guard !foods.isEmpty, !foods.contains(where: { $0.source == "imported_daily_estimate" }) else { return nil }
+                let names = Self.foodSearchTerms(meal.title + " " + foods.map(\.name).joined(separator: " "))
+                let ingredients = foods.flatMap(\.ingredients).joined(separator: " ")
+                guard terms.isSubset(of: names.union(Self.foodSearchTerms(ingredients))),
+                      query.search == nil || !terms.isEmpty else { return nil }
+                return (DiaryEditCandidate(meal, foods: foods), terms.intersection(names).count)
+            }
+            let matches: [DiaryEditCandidate]
+            if query.latest {
+                matches = ranked.first.map { [$0.0] } ?? []
+            } else {
+                matches = ranked.sorted { $0.1 > $1.1 }.map(\.0)
+            }
+            var fit: [DiaryEditCandidate] = []
+            for match in matches.prefix(3) {
+                guard let size = try? encoder.encode(match).count, size <= remainingBytes else { break }
+                fit.append(match)
+                remainingBytes -= size
+            }
+            return DiaryEditContext.Group(query: query, matches: fit, truncated: fit.count < matches.count)
+        }
+        return DiaryEditContext(phase: .resolved, groups: groups, question: question)
+    }
+
     // Called only after the model recognizes an explicit historical reference.
     // Search all committed meals, not just the visible day or eight recent logs.
     func foodHistory(matching queries: [String]) -> [HistoricalFood] {

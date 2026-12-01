@@ -22,7 +22,8 @@ Progress shows calorie and macro trends over time. Profile holds lightweight goa
 - Send editable text and/or up to ten photos to the same service for a structured OpenAI nutrition estimate. Photo-only and voice/text-only submissions work; empty submissions are blocked.
 - Re-encode photos on-device with orientation applied, metadata removed, a maximum 2048 px edge, and a 1 MB per-image limit. Keep recoverable photo drafts local and remove photo files and encoded request images after successful logging or cancellation.
 - Validate dates, nutrition values, operation type, target IDs, and revisions before changing the local diary.
-- Support multiple foods, corrections, clarifying questions, draft recovery, manual edits, deletion, and Undo.
+- From the same composer, add meals and correct individual foods across saved meals in one request. Commit all changes together with one Undo, or ask for clarification without changing the diary. See [compound meal edits](./docs/COMPOUND_MEAL_EDITS.md).
+- Support multiple foods, draft recovery, manual edits, deletion, and per-meal corrections.
 - Retain drafts on failure; never substitute fabricated results for an unavailable API.
 - Keep meals, goals, profile, and recordings local. The server processes the required request context but has no cloud diary database.
 - Keep OpenAI credentials on the server and device credentials in Keychain.

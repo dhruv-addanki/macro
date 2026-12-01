@@ -104,9 +104,10 @@ struct InterpretRequest: Codable, Sendable {
     var previousQuestion: String?
     var history: FoodHistory? = nil
     var images: [MealImageInput]? = nil
+    var editContext: DiaryEditContext? = nil
 
     enum CodingKeys: String, CodingKey {
-        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history, images
+        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history, images, editContext
     }
 
     func encode(to encoder: Encoder) throws {
@@ -122,6 +123,7 @@ struct InterpretRequest: Codable, Sendable {
         try c.encode(previousQuestion, forKey: .previousQuestion)
         try c.encodeIfPresent(history, forKey: .history)
         try c.encodeIfPresent(images, forKey: .images)
+        try c.encodeIfPresent(editContext, forKey: .editContext)
     }
 }
 
@@ -133,8 +135,12 @@ struct InterpretResult: Codable, Equatable, Sendable {
     var expectedRevision: Int?
     var question: String?
     var historyQueries: [String]? = nil
+    var editQueries: [DiaryEditQuery]? = nil
+    var edits: [DiaryMealEdit]? = nil
 
     func validate() throws {
+        if schemaVersion == 2 { try validateBatch(); return }
+        guard editQueries == nil, edits == nil else { throw DiaryError.invalidFood }
         guard schemaVersion == 1 else { throw DiaryError.invalidFood }
         switch action {
         case "create":
@@ -151,6 +157,26 @@ struct InterpretResult: Codable, Equatable, Sendable {
         default: throw DiaryError.invalidFood
         }
         guard action == "lookup_history" || historyQueries == nil else { throw DiaryError.invalidFood }
+        try logs.forEach { try $0.validate() }
+    }
+
+    private func validateBatch() throws {
+        guard targetLogID == nil, expectedRevision == nil, let edits, edits.count <= 5, logs.count <= 10,
+              Set(edits.map(\.mealID)).count == edits.count else { throw DiaryError.invalidFood }
+        switch action {
+        case "batch":
+            guard !logs.isEmpty || !edits.isEmpty, question == nil, editQueries == nil, historyQueries == nil else { throw DiaryError.invalidFood }
+        case "lookup_history":
+            guard logs.isEmpty, edits.isEmpty, question == nil, editQueries != nil || historyQueries != nil,
+                  editQueries.map({ (1...5).contains($0.count) && $0.allSatisfy(\.isValid) }) ?? true,
+                  historyQueries.map({ (1...5).contains($0.count) && $0.allSatisfy { !$0.isEmpty && $0.count <= 200 } }) ?? true else {
+                throw DiaryError.invalidFood
+            }
+        case "clarify":
+            guard logs.isEmpty, edits.isEmpty, editQueries == nil, historyQueries == nil,
+                  let question, (1...500).contains(question.trimmingCharacters(in: .whitespacesAndNewlines).count) else { throw DiaryError.invalidFood }
+        default: throw DiaryError.invalidFood
+        }
         try logs.forEach { try $0.validate() }
     }
 }
