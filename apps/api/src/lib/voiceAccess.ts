@@ -36,9 +36,13 @@ export class VoiceAccess {
     return this.clients.find(([, expected]) => timingSafeEqual(digest, expected))?.[0];
   }
 
-  reserveCall() {
+  /** keepForLogging: calls this request may not use, so background work cannot starve logging. */
+  reserveCall(keepForLogging = 0) {
     const day = this.now().toISOString().slice(0, 10);
     if (this.usage.day !== day) this.usage = { day, calls: 0 };
+    if (keepForLogging > 0 && this.usage.calls >= this.env.dailyLimit - keepForLogging) {
+      throw Object.assign(new Error("Today's AI calls for filling in past nutrients are used up. It picks up where it left off tomorrow."), { statusCode: 429, code: "backfill_daily_limit" });
+    }
     if (this.usage.calls >= this.env.dailyLimit) {
       throw Object.assign(new Error("The daily AI-call limit has been reached. Try tomorrow or add this meal manually. Your draft is saved."), { statusCode: 429, code: "daily_limit" });
     }

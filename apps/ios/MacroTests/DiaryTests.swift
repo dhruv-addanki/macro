@@ -269,6 +269,66 @@ struct DiaryTests {
         #expect(roundTrip.vitaminCMg == 9)
     }
 
+    @Test func backfillFillsOnlyMissingNutrientsOfOldFoodsAndResumes() async throws {
+        let store = try LocalStore(inMemory: true)
+        let old = FoodComponent(name: "Rice bowl", portion: "1 bowl", nutrition: Nutrition(calories: 400, proteinG: 20, fatG: 12, carbsG: 53))
+        let newer = FoodComponent(name: "Apple", portion: "1 medium", nutrition: Nutrition(calories: 95, proteinG: 0.5, fatG: 0.3, carbsG: 25, other: [.fiberG: 4.4]))
+        try store.addManual(ProposedLog(date: "2026-10-20", title: "Lunch", foods: [old, newer], assumptions: []))
+        for day in 1...11 { try store.addManual(proposal(date: "2026-09-\(String(format: "%02d", day))")) }
+        let meal = try #require(store.logs.first { $0.dateKey == "2026-10-20" })
+        let revision = meal.revision
+        #expect(store.foodsMissingNutrients().count == 12)
+
+        let config = AppConfiguration()
+        config.url = "http://127.0.0.1:4001"
+        config.token = "unit-test-token-long-enough"
+        let ai = BackfillAI(failAfter: 1)
+        let backfill = NutrientBackfill(store: store, configuration: config, ai: ai)
+        backfill.start()
+        try await finish(backfill)
+        // The first batch of ten is saved even though the second call failed.
+        guard case .failed = backfill.state else { Issue.record("Expected the second batch to fail"); return }
+        #expect(store.foodsMissingNutrients().count == 2)
+
+        await ai.recover()
+        backfill.start()
+        try await finish(backfill)
+        #expect(backfill.state == .finished)
+        #expect(store.foodsMissingNutrients().isEmpty)
+        #expect(await ai.sent == 12)
+
+        let filled = try #require(store.log(meal.id))
+        #expect(filled.revision == revision)
+        #expect(filled.foods[0].nutrition.calories == 400)
+        #expect(filled.foods[0].nutrition.proteinG == 20)
+        #expect(filled.foods[0].nutrition.ironMg == 2)
+        #expect(filled.foods[0].nutrition.alcoholG == nil)
+        #expect(filled.foods[1] == newer)
+
+        // A finished run sends nothing again.
+        backfill.start()
+        #expect(backfill.state == .finished)
+        #expect(await ai.sent == 12)
+    }
+
+    @Test func backfillSkipsAFoodEditedWhileItWasEstimated() throws {
+        let store = try LocalStore(inMemory: true)
+        try store.addManual(proposal())
+        let target = try #require(store.foodsMissingNutrients().first)
+        let meal = try #require(store.log(target.mealID))
+        try store.edit(meal, proposed: proposal(calories: 250))
+        #expect(try store.fillNutrients([(target, [.ironMg: 2])]) == 0)
+        #expect(store.log(target.mealID)?.foods[0].nutrition.ironMg == nil)
+    }
+
+    private func finish(_ backfill: NutrientBackfill) async throws {
+        for _ in 0..<300 {
+            if backfill.state != .running { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        Issue.record("The backfill did not finish")
+    }
+
     @Test func nutrientTallyKeepsTheKnownPartAndAveragesDaysWithData() {
         let day = [Nutrition(calories: 100, other: [.fiberG: 6]), Nutrition(calories: 50, other: [.fiberG: 0]), Nutrition(calories: 20)]
         let tally = NutrientTally(.fiberG, in: day)
@@ -437,4 +497,21 @@ private struct SlowAI: MealAI {
         return InterpretResult(action: "create", logs: [log])
     }
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String { "Lunch" }
+}
+
+private actor BackfillAI: MealAI {
+    private var failAfter: Int?
+    private var calls = 0
+    private(set) var sent = 0
+    init(failAfter: Int?) { self.failAfter = failAfter }
+    func recover() { failAfter = nil }
+    func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult { throw DiaryError.invalidFood }
+    func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String { "" }
+    func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]] {
+        calls += 1
+        if let failAfter, calls > failAfter { throw AIError.message("Network down") }
+        #expect(input.foods.count <= NutrientBackfill.batchSize)
+        sent += input.foods.count
+        return input.foods.map { _ in Dictionary(uniqueKeysWithValues: OptionalNutrient.allCases.filter { $0 != .alcoholG }.map { ($0, 2.0) }) }
+    }
 }
