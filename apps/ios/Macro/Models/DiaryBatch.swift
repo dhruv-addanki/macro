@@ -85,7 +85,7 @@ struct DiaryMealEdit: Codable, Equatable, Sendable {
 
 struct DiaryFoodChange: Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable { case remove, scale, setNutrient = "set_nutrient", replace, append }
-    enum Nutrient: String, Codable, Sendable { case calories, proteinG, fatG, carbsG, sugarG, fiberG, sodiumMg }
+    enum Nutrient: String, Codable, Sendable { case calories, proteinG, fatG, carbsG, sugarG, addedSugarG, fiberG, saturatedFatG, transFatG, monounsaturatedFatG, polyunsaturatedFatG, cholesterolMg, sodiumMg, potassiumMg, calciumMg, ironMg, magnesiumMg, phosphorusMg, zincMg, seleniumMcg, vitaminAMcg, vitaminCMg, vitaminDMcg, vitaminEMg, vitaminKMcg, thiaminMg, riboflavinMg, niacinMg, vitaminB6Mg, folateMcg, vitaminB12Mcg, cholineMg, caffeineMg, alcoholG }
     let kind: Kind
     var index: Int? = nil
     var portion: String? = nil
@@ -112,10 +112,7 @@ struct DiaryFoodChange: Codable, Equatable, Sendable {
             guard var original, let scale, scale.isFinite, scale > 0, scale <= 1000, let portion,
                   (1...200).contains(portion.trimmingCharacters(in: .whitespacesAndNewlines).count) else { throw DiaryError.invalidFood }
             original.portion = portion
-            let n = original.nutrition
-            original.nutrition = Nutrition(calories: n.calories * scale, proteinG: n.proteinG * scale,
-                fatG: n.fatG * scale, carbsG: n.carbsG * scale, sugarG: n.sugarG.map { $0 * scale },
-                fiberG: n.fiberG.map { $0 * scale }, sodiumMg: n.sodiumMg.map { $0 * scale })
+            original.nutrition = original.nutrition.scaled(by: scale)
             guard original.nutrition.isValid else { throw DiaryError.invalidFood }
             return original
         case .setNutrient:
@@ -125,9 +122,9 @@ struct DiaryFoodChange: Codable, Equatable, Sendable {
             case .proteinG: original.nutrition.proteinG = value
             case .fatG: original.nutrition.fatG = value
             case .carbsG: original.nutrition.carbsG = value
-            case .sugarG: original.nutrition.sugarG = value
-            case .fiberG: original.nutrition.fiberG = value
-            case .sodiumMg: original.nutrition.sodiumMg = value
+            default:
+                guard let optional = OptionalNutrient(rawValue: nutrient.rawValue) else { throw DiaryError.invalidFood }
+                original.nutrition[optional] = value
             }
             original.source = "user_reported"
             return original

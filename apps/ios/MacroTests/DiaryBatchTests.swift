@@ -15,6 +15,18 @@ private func log(_ title: String, on date: String, foods: [FoodComponent]) -> Pr
 }
 
 @MainActor struct DiaryBatchTests {
+    @Test func editsSetAndScaleAnyStoredNutrient() throws {
+        let original = FoodComponent(name: "Spinach", portion: "1 cup", nutrition: Nutrition(calories: 7, proteinG: 1, fatG: 0, carbsG: 1, other: [.ironMg: 0.8]))
+        let set = try #require(try DiaryFoodChange(kind: .setNutrient, index: 0, nutrient: .potassiumMg, value: 167).apply(to: original))
+        #expect(set.nutrition.potassiumMg == 167)
+        #expect(set.nutrition.ironMg == 0.8)
+        #expect(set.source == "user_reported")
+        let scaled = try #require(try DiaryFoodChange(kind: .scale, index: 0, portion: "2 cups", scale: 2).apply(to: set))
+        #expect(scaled.nutrition.potassiumMg == 334)
+        #expect(scaled.nutrition.ironMg == 1.6)
+        #expect(scaled.nutrition.vitaminKMcg == nil)
+    }
+
     @Test func compoundVoicePromptAddsEditsAndUndoesOneBatch() async throws {
         let store = try LocalStore(inMemory: true)
         let soup = food("Soup", calories: 175)

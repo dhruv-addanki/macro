@@ -254,6 +254,29 @@ struct DiaryTests {
         #expect(object["sugarG"] is NSNull)
         #expect(object["fiberG"] is NSNull)
         #expect(object["sodiumMg"] is NSNull)
+        #expect(object["potassiumMg"] is NSNull)
+        #expect(object.count == 4 + OptionalNutrient.allCases.count)
+    }
+
+    @Test func storedFoodsWithoutNewerNutrientsDecodeAsUnknown() throws {
+        let old = #"{"calories":150,"proteinG":5,"fatG":3,"carbsG":27,"sugarG":1,"fiberG":4,"sodiumMg":115}"#
+        let nutrition = try JSONDecoder().decode(Nutrition.self, from: Data(old.utf8))
+        #expect(nutrition.fiberG == 4)
+        #expect(nutrition.potassiumMg == nil)
+        #expect(nutrition.vitaminDMcg == nil)
+        let roundTrip = try JSONDecoder().decode(Nutrition.self, from: JSONEncoder().encode(Nutrition(calories: 1, other: [.ironMg: 2.5, .vitaminCMg: 9])))
+        #expect(roundTrip.ironMg == 2.5)
+        #expect(roundTrip.vitaminCMg == 9)
+    }
+
+    @Test func fullNutrientTotalsAreKnownOnlyWhenEveryFoodKnowsThem() {
+        let total = Nutrition.total([
+            Nutrition(calories: 100, other: [.potassiumMg: 300, .ironMg: 1]),
+            Nutrition(calories: 50, other: [.potassiumMg: 200])
+        ])
+        #expect(total.potassiumMg == 500)
+        #expect(total.ironMg == nil)
+        #expect(Nutrition(calories: 100, other: [.calciumMg: 40]).scaled(by: 1.5).calciumMg == 60)
     }
 
     @Test func exportIncludesProfileAndNoCredentials() throws {

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { buildVoiceServer } from "../aiServer";
-import { type VoiceInterpretRequest, type VoiceInterpretResult, validateVoiceResult } from "@macro/shared";
+import { UNKNOWN_NUTRIENTS, type VoiceInterpretRequest, type VoiceInterpretResult, validateVoiceResult } from "@macro/shared";
 
 const env = { key: "", token: "test-token-long-enough-for-local-only", host: "127.0.0.1", port: 4001, model: "gpt-6-luna", transcriptionModel: "gpt-transcribe", effort: "xhigh" as const, production: false, clientHashes: {}, dailyLimit: 60, usageFile: undefined };
-const food = { name: "Pesto", portion: "2 tablespoons", nutrition: { calories: 110, proteinG: 2, fatG: 10, carbsG: 3, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: [], source: "user_reported" as const };
+const food = { name: "Pesto", portion: "2 tablespoons", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 110, proteinG: 2, fatG: 10, carbsG: 3, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: [], source: "user_reported" as const };
 const log = { date: "2026-10-22", title: "Toast and pesto", foods: [food], assumptions: [] };
 const input: VoiceInterpretRequest = { requestID: "e069b60a-1d77-4833-9215-901ee957e88c", text: "Two tablespoons of pesto, not four", selectedDate: "2026-10-22", captureDate: "2026-10-22", capturedAt: "2026-10-22T23:00:00Z", timeZone: "America/New_York", target: null, recentLogs: [], previousQuestion: null };
 const response: VoiceInterpretResult = { schemaVersion: 1, action: "create", logs: [log], targetLogID: null, expectedRevision: null, question: null };

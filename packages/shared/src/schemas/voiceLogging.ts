@@ -35,14 +35,31 @@ export const voiceDateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((valu
 }, "Invalid calendar date");
 const dateKey = voiceDateKey;
 
+export const CORE_NUTRIENTS = ["calories", "proteinG", "fatG", "carbsG"] as const;
+// Optional per-food nutrients, in FDA Nutrition Facts units. null means unknown,
+// never zero. Totals of a meal or day are only known when every food knows them.
+export const OPTIONAL_NUTRIENTS = [
+  "sugarG", "addedSugarG", "fiberG",
+  "saturatedFatG", "transFatG", "monounsaturatedFatG", "polyunsaturatedFatG", "cholesterolMg",
+  "sodiumMg", "potassiumMg", "calciumMg", "ironMg", "magnesiumMg", "phosphorusMg", "zincMg", "seleniumMcg",
+  "vitaminAMcg", "vitaminCMg", "vitaminDMcg", "vitaminEMg", "vitaminKMcg",
+  "thiaminMg", "riboflavinMg", "niacinMg", "vitaminB6Mg", "folateMcg", "vitaminB12Mcg", "cholineMg",
+  "caffeineMg", "alcoholG"
+] as const;
+export const NUTRIENT_KEYS = [...CORE_NUTRIENTS, ...OPTIONAL_NUTRIENTS] as const;
+export type OptionalNutrient = typeof OPTIONAL_NUTRIENTS[number];
+export type NutrientKey = typeof NUTRIENT_KEYS[number];
+
+// Older diaries and app versions omit the newer nutrients; missing means unknown.
+const optionalNutrients = Object.fromEntries(OPTIONAL_NUTRIENTS.map((key) => [key, number.nullable().default(null)])) as
+  Record<OptionalNutrient, z.ZodDefault<z.ZodNullable<typeof number>>>;
+
 export const VoiceNutritionSchema = z.object({
   calories: number,
   proteinG: number,
   fatG: number,
   carbsG: number,
-  sugarG: number.nullable(),
-  fiberG: number.nullable(),
-  sodiumMg: number.nullable()
+  ...optionalNutrients
 }).strict();
 
 export const VoiceFoodSchema = z.object({
@@ -174,11 +191,9 @@ export function validateVoiceResult(value: unknown, input: VoiceInterpretRequest
   return result;
 }
 
-const nutritionProperties = Object.fromEntries(
-  ["calories", "proteinG", "fatG", "carbsG", "sugarG", "fiberG", "sodiumMg"].map((key) => [key, {
-    type: ["sugarG", "fiberG", "sodiumMg"].includes(key) ? ["number", "null"] : "number"
-  }])
-);
+const nutritionProperties = Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, {
+  type: (OPTIONAL_NUTRIENTS as readonly string[]).includes(key) ? ["number", "null"] : "number"
+}]));
 
 export const voiceOutputJSONSchema = {
   type: "object", additionalProperties: false,
@@ -215,3 +230,7 @@ export const voiceOutputJSONSchema = {
     } }
   }
 };
+
+// Every optional nutrient set to unknown; spread before known values.
+export const UNKNOWN_NUTRIENTS = Object.freeze(Object.fromEntries(OPTIONAL_NUTRIENTS.map((key) => [key, null]))) as
+  Readonly<Record<OptionalNutrient, null>>;

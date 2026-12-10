@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VoiceFoodSchema, VoiceInterpretRequestSchema, VoiceLogSchema, voiceDateKey, voiceOutputJSONSchema } from "./voiceLogging";
+import { NUTRIENT_KEYS, VoiceFoodSchema, VoiceInterpretRequestSchema, VoiceLogSchema, voiceDateKey, voiceOutputJSONSchema } from "./voiceLogging";
 
 const shortText = z.string().trim().min(1).max(200);
 const editQuery = z.object({ search: shortText.nullable(), date: voiceDateKey.nullable(), latest: z.boolean() }).strict()
@@ -28,7 +28,7 @@ export function parseDiaryBatchRequest(body: unknown) {
 
 export type DiaryBatchRequest = ReturnType<typeof parseDiaryBatchRequest>;
 
-const nutrientNames = ["calories", "proteinG", "fatG", "carbsG", "sugarG", "fiberG", "sodiumMg"] as const;
+const nutrientNames = NUTRIENT_KEYS;
 const kinds = ["remove", "scale", "set_nutrient", "replace", "append"] as const;
 const change = z.object({
   kind: z.enum(kinds), index: z.number().int().min(0).max(39).nullable(), portion: shortText.nullable(),
