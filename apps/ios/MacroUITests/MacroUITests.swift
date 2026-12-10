@@ -224,6 +224,36 @@ final class MacroUITests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
+    func testSwipingOverCardsOnlyChangesTheDay() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        let panel = app.buttons["openNutrients"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 15))
+        reveal(panel, in: app)
+        let day = app.staticTexts["selectedDate"].label
+        panel.swipeLeft()
+        XCTAssertFalse(app.buttons["Done"].waitForExistence(timeout: 2), "Swiping over the Nutrients card must not open it")
+        XCTAssertNotEqual(app.staticTexts["selectedDate"].label, day)
+        attach(app, "After swiping over the Nutrients card")
+        app.swipeRight()
+        XCTAssertEqual(app.staticTexts["selectedDate"].label, day)
+
+        let meal = app.buttons["mealCard"].firstMatch
+        reveal(meal, in: app)
+        let state = meal.value as? String
+        meal.swipeRight()
+        XCTAssertNotEqual(app.staticTexts["selectedDate"].label, day)
+        app.swipeLeft()
+        XCTAssertEqual(app.staticTexts["selectedDate"].label, day)
+        XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, state, "Swiping over a meal must not expand or collapse it")
+
+        // A plain tap still opens the breakdown.
+        reveal(panel, in: app)
+        panel.tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+    }
+
     func testNutrientScreens() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--redesign-fixtures"]

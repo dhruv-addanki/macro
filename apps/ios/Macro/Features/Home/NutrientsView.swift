@@ -11,28 +11,29 @@ struct NutrientsPanel: View {
     @ScaledMetric(relativeTo: .subheadline) private var dotLift: CGFloat = 4
 
     var body: some View {
-        Button(action: open) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    SectionCaption(title: "Nutrients")
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MacroTheme.secondary)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    GlowDot(color: note.tone.color)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotLift }
-                    Text(note.text).font(MacroTypography.text(14, weight: .medium, relativeTo: .subheadline))
-                        .foregroundStyle(MacroTheme.primary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("nutritionNote")
-                }
-            }.padding(.horizontal, 16).padding(.vertical, 14).macroPanel().contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        // A tap gesture, not a Button: a Button also fires when a swipe to the next day
+        // starts and ends on the card, which opened the next day's nutrients.
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SectionCaption(title: "Nutrients")
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MacroTheme.secondary)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                GlowDot(color: note.tone.color)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotLift }
+                Text(note.text).font(MacroTypography.text(14, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(MacroTheme.primary)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("nutritionNote")
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 14).macroPanel().contentShape(Rectangle())
+        .onTapGesture(perform: open)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Nutrients: \(note.text)")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, open)
         .accessibilityIdentifier("openNutrients")
         .accessibilityHint("Shows every nutrient for this day")
     }
@@ -125,7 +126,13 @@ struct NutrientsDetailView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(DiaryCalendar.title(date)).font(MacroTypography.text(14)).foregroundStyle(MacroTheme.secondary)
                     if foods.isEmpty {
-                        Text("No meals logged").font(MacroTypography.text(16, weight: .medium)).padding(.vertical, 24)
+                        VStack(spacing: 12) {
+                            Image(systemName: "fork.knife").font(.system(size: 28, weight: .ultraLight)).foregroundStyle(MacroTheme.accent)
+                            Text("No meals logged").font(MacroTypography.text(18, weight: .medium))
+                            Text("Nutrients show up here once you log a meal for this day.")
+                                .font(MacroTypography.text(13, relativeTo: .footnote)).foregroundStyle(MacroTheme.muted)
+                                .multilineTextAlignment(.center)
+                        }.frame(maxWidth: .infinity).padding(.vertical, 48)
                     } else {
                         ForEach(NutrientGroup.allCases, id: \.self) { group in
                             VStack(alignment: .leading, spacing: 4) {
@@ -140,8 +147,13 @@ struct NutrientsDetailView: View {
                         }
                         NutrientFootnote()
                     }
-                }.padding(.horizontal, 20).padding(.bottom, 28)
+                }
+                // Fill the sheet's width even when the content is short, so an empty day
+                // isn't a narrow column with the sheet's grey material showing either side.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20).padding(.bottom, 28)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .macroPage()
             .navigationTitle("Nutrients")
             .navigationBarTitleDisplayMode(.inline)
