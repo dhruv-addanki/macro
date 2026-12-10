@@ -254,6 +254,53 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
     }
 
+    func testMealCardButtonsWork() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        let cards = app.buttons.matching(identifier: "mealCard")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
+        let before = cards.count
+        cards.firstMatch.tap()
+        XCTAssertEqual(cards.firstMatch.value as? String, "Expanded")
+
+        // Pencil on a food opens the composer for that food.
+        let pencil = app.buttons["editFood0"].firstMatch
+        reveal(pencil, in: app)
+        pencil.tap()
+        XCTAssertTrue(app.textViews["mealDescription"].waitForExistence(timeout: 5), "Food pencil did nothing")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.textViews["mealDescription"].waitForNonExistence(timeout: 5))
+
+        // Edit opens the composer for the whole meal.
+        let edit = app.buttons["editMeal"].firstMatch
+        reveal(edit, in: app)
+        edit.tap()
+        XCTAssertTrue(app.textViews["mealDescription"].waitForExistence(timeout: 5), "Edit did nothing")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.textViews["mealDescription"].waitForNonExistence(timeout: 5))
+
+        // Edit manually opens the manual editor.
+        let manual = app.buttons["editMealManually"].firstMatch
+        reveal(manual, in: app)
+        manual.tap()
+        XCTAssertTrue(app.buttons["saveManualMeal"].waitForExistence(timeout: 5), "Edit manually did nothing")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["saveManualMeal"].waitForNonExistence(timeout: 5))
+
+        // Delete asks first, then removes the meal.
+        let delete = app.buttons["deleteMeal"].firstMatch
+        reveal(delete, in: app)
+        delete.tap()
+        let confirm = app.buttons["Delete meal"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete did not ask to confirm")
+        attach(app, "Delete meal confirmation")
+        confirm.tap()
+        let removed = NSPredicate(format: "count == %d", before - 1)
+        expectation(for: removed, evaluatedWith: cards)
+        waitForExpectations(timeout: 5)
+    }
+
     func testNutrientScreens() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--redesign-fixtures"]
