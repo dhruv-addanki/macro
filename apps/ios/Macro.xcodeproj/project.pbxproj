@@ -7,13 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A77C00000000000000000111 /* MealPhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000121 /* MealPhotoStore.swift */; };
-		A77C00000000000000000112 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000122 /* PhotoCaptureView.swift */; };
-		A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000123 /* MealPhotoThumbnail.swift */; };
-		A77C00000000000000000114 /* PhotoContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000124 /* PhotoContextTests.swift */; };
-		A77C00000000000000000301 /* DiaryBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000311 /* DiaryBatch.swift */; };
-		A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000312 /* DiaryBatchTests.swift */; };
 		044CA3539D62A3DE9F830948 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948F8897AFBFABE7F8C99611 /* ProfileView.swift */; };
+		07D0FCE5E152E9C1C0C329FE /* HankenGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = EF2C2E8D1C824F0A8AA385E3 /* HankenGrotesk-OFL.txt */; };
+		0805F51343E99092E02EA102 /* MacroWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5509153900BDBBB4FC79F7FA /* MacroWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		090FFF3B9C760AC47BD90316 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A1F1A45E58D12273899C64 /* AudioRecorder.swift */; };
 		09C78BEC6F6FA08D7A014605 /* RedesignFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB07A016B576AAEF1E7314FF /* RedesignFixtures.swift */; };
 		09FAF7161A205EF694A82E08 /* ConnectionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E42AEFFB64EA7D20165A5D /* ConnectionSettingsView.swift */; };
@@ -21,15 +17,22 @@
 		0DA9D49183685CF6426F71E9 /* MacroUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9797E31417F2EFDDA7C70608 /* MacroUITests.swift */; };
 		236C48A4B531849C513B9A46 /* VoiceLogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA430D56B27B1F0F7F1EC37 /* VoiceLogSheet.swift */; };
 		27C67376B39ED852F63B4445 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FD5A83DCC14065D82F98C5 /* HomeView.swift */; };
+		40AA1FAA26F1DA86AF9EE6D5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */; };
 		4C26873766E98FF3F11F767E /* DiaryCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 353FBC8DF2AC6CC9BBCED7EA /* DiaryCalendar.swift */; };
+		4E3015EBEAE34E29548F4AAE /* WidgetNutritionSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D84546F8A57DFCB72A91EF /* WidgetNutritionSnapshot.swift */; };
+		504DE679B3224F88C8B98CCD /* WidgetNutritionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 698F605CEBF86F85D1501F57 /* WidgetNutritionTests.swift */; };
+		52426055E85AA1F534776EBC /* JetBrainsMono-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 28BE9074F7AD01763483A155 /* JetBrainsMono-OFL.txt */; };
 		53925AC850D44BDDC4947F05 /* MealLogCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F872E7E969326C9F2E329B58 /* MealLogCard.swift */; };
 		54CB92D145F2A21842D2B7A8 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */; };
 		57CE2B2D8E924774E8CB928F /* HankenGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = EF2C2E8D1C824F0A8AA385E3 /* HankenGrotesk-OFL.txt */; };
 		5A42355225FE25D02F9340FD /* FoodHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E25C388D886FE58DC74AF2F /* FoodHistoryTests.swift */; };
 		5F1B90A54AAE51A5C1807E6C /* HankenGrotesk-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C59DCAAB6FEDDC2E3FA31DDB /* HankenGrotesk-Regular.ttf */; };
+		5FE3EFB09B7486D8A3AF785C /* NutritionCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE7CD5AE91CAAFBD471D238 /* NutritionCalculator.swift */; };
 		60E2ED49D79FB423325AA461 /* RedesignTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A91D374FA65192C18005FB /* RedesignTests.swift */; };
+		63D3234C545B8BF9E33C05F9 /* HankenGrotesk-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F91A087348E7C8CAC05BD842 /* HankenGrotesk-SemiBold.ttf */; };
 		6EC8558606FF3D8C051991AE /* ManualMealEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0241EFF9C6482410879309EA /* ManualMealEditor.swift */; };
 		72572BD3B76C2BC74302A970 /* HankenGrotesk-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F91A087348E7C8CAC05BD842 /* HankenGrotesk-SemiBold.ttf */; };
+		7FD9AB8FE3FDAD882C4491CA /* WidgetNutritionSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D84546F8A57DFCB72A91EF /* WidgetNutritionSnapshot.swift */; };
 		7FF98614954F504176A33BE2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */; };
 		82AEFBC2DEFC417F2B3A5C12 /* MacroTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 606A6A90118B9A577FA16D90 /* MacroTheme.swift */; };
 		852841F2B6AA790285CF0E16 /* HankenGrotesk-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DFDFAB477BF06E45B2A74A48 /* HankenGrotesk-Medium.ttf */; };
@@ -37,7 +40,14 @@
 		96389300D657DCB3E6E948CC /* GoalSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809EA0BD6BA2CB5A1CA769AD /* GoalSetupView.swift */; };
 		9EB8263F16B7449849D7F064 /* StoredModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3770D8C31356FEE941696201 /* StoredModels.swift */; };
 		A25708F1B017262CDBFA5AF3 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9011A1CFF9D93BBA0F4D378E /* AppRootView.swift */; };
+		A2C9A52CE204202B3D0534B3 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38E680F84A5AD9BCC7A2F5D3 /* JetBrainsMono-Medium.ttf */; };
 		A77C00000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000002 /* Assets.xcassets */; };
+		A77C00000000000000000111 /* MealPhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000121 /* MealPhotoStore.swift */; };
+		A77C00000000000000000112 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000122 /* PhotoCaptureView.swift */; };
+		A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000123 /* MealPhotoThumbnail.swift */; };
+		A77C00000000000000000114 /* PhotoContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000124 /* PhotoContextTests.swift */; };
+		A77C00000000000000000301 /* DiaryBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000311 /* DiaryBatch.swift */; };
+		A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000312 /* DiaryBatchTests.swift */; };
 		A7DD2781A019B7D17B682784 /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F86053472B95D336B00285FF /* JetBrainsMono-Bold.ttf */; };
 		A9DDD017BBF27ED94674753C /* LoggingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DADD0FF6E184797EED2BA7 /* LoggingController.swift */; };
 		AD5876B6B6626803ED6A0C9A /* AIContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DABEA750DB19903255FB924 /* AIContracts.swift */; };
@@ -45,6 +55,7 @@
 		BDA988C663884E2D1EDF3EF4 /* DiaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE3FA9842A2AE38FC731D22 /* DiaryTests.swift */; };
 		C62086FD6E59CA1C5AD10002 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8481A805942A4F5BD1B862EC /* AppConfiguration.swift */; };
 		D56BAE43E91E4D479AAA7F37 /* AIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD2E306A583911B73930BB2 /* AIClient.swift */; };
+		D8E8E68E9264357D17ECB59E /* MacroCaloriesWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BB5CC743919B3B39A4F0C2 /* MacroCaloriesWidget.swift */; };
 		DD84EFA686E6AB2CA1A1EAC5 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38E680F84A5AD9BCC7A2F5D3 /* JetBrainsMono-Medium.ttf */; };
 		DFE301150F815F4725513635 /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F19FFC791903BE288ED8CF9 /* ProgressView.swift */; };
 		E070438B109A98057DD8C9BB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */; };
@@ -69,18 +80,34 @@
 			remoteGlobalIDString = 8E37CF2152BFE6F052C20901;
 			remoteInfo = Macro;
 		};
+		F0BB8469D5F8FEF57E85EF46 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98AE259ADD717494B9284DDF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EDBF5ABF7C39844AB1407237;
+			remoteInfo = MacroWidget;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		4A2250C3267908BDA1CD4AD9 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0805F51343E99092E02EA102 /* MacroWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		A77C00000000000000000121 /* MealPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Services/MealPhotoStore.swift; sourceTree = "<group>"; };
-		A77C00000000000000000122 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/PhotoCaptureView.swift; sourceTree = "<group>"; };
-		A77C00000000000000000123 /* MealPhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/MealPhotoThumbnail.swift; sourceTree = "<group>"; };
-		A77C00000000000000000124 /* PhotoContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/PhotoContextTests.swift; sourceTree = "<group>"; };
-		A77C00000000000000000311 /* DiaryBatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DiaryBatch.swift; sourceTree = "<group>"; };
-		A77C00000000000000000312 /* DiaryBatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/DiaryBatchTests.swift; sourceTree = "<group>"; };
 		0241EFF9C6482410879309EA /* ManualMealEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ManualMealEditor.swift; path = Features/Logging/ManualMealEditor.swift; sourceTree = "<group>"; };
 		05A91D374FA65192C18005FB /* RedesignTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTests.swift; path = MacroTests/RedesignTests.swift; sourceTree = "<group>"; };
 		06D73649ACB1464CB8A85D7C /* Debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		143670C6E121DD62A34A28A4 /* Widget-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
 		15A1F1A45E58D12273899C64 /* AudioRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AudioRecorder.swift; path = Services/AudioRecorder.swift; sourceTree = "<group>"; };
 		1CC221CF0C514AD134799FF0 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		1E4E0AD879117082544C0782 /* Macro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Macro.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -95,8 +122,11 @@
 		3F19FFC791903BE288ED8CF9 /* ProgressView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProgressView.swift; path = Features/Progress/ProgressView.swift; sourceTree = "<group>"; };
 		4C3E364E95D0BD1172876935 /* MacroTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacroTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4DABEA750DB19903255FB924 /* AIContracts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AIContracts.swift; path = Models/AIContracts.swift; sourceTree = "<group>"; };
+		5509153900BDBBB4FC79F7FA /* MacroWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacroWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5AE3FA9842A2AE38FC731D22 /* DiaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiaryTests.swift; sourceTree = "<group>"; };
 		606A6A90118B9A577FA16D90 /* MacroTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacroTheme.swift; path = Design/MacroTheme.swift; sourceTree = "<group>"; };
+		698F605CEBF86F85D1501F57 /* WidgetNutritionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetNutritionTests.swift; sourceTree = "<group>"; };
+		7835D6E245ABBEE8799FD38E /* MacroWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = MacroWidget.entitlements; sourceTree = "<group>"; };
 		7AD2E306A583911B73930BB2 /* AIClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AIClient.swift; path = Services/AIClient.swift; sourceTree = "<group>"; };
 		7E25C388D886FE58DC74AF2F /* FoodHistoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodHistoryTests.swift; sourceTree = "<group>"; };
 		809EA0BD6BA2CB5A1CA769AD /* GoalSetupView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalSetupView.swift; path = Features/Profile/GoalSetupView.swift; sourceTree = "<group>"; };
@@ -108,16 +138,25 @@
 		A3E42AEFFB64EA7D20165A5D /* ConnectionSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ConnectionSettingsView.swift; path = Features/Profile/ConnectionSettingsView.swift; sourceTree = "<group>"; };
 		A60DF81122A07A9ACD6C97FB /* MacroTypography.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacroTypography.swift; path = Macro/Design/MacroTypography.swift; sourceTree = "<group>"; };
 		A77C00000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A77C00000000000000000121 /* MealPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Services/MealPhotoStore.swift; sourceTree = "<group>"; };
+		A77C00000000000000000122 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/PhotoCaptureView.swift; sourceTree = "<group>"; };
+		A77C00000000000000000123 /* MealPhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro/Features/Logging/MealPhotoThumbnail.swift; sourceTree = "<group>"; };
+		A77C00000000000000000124 /* PhotoContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/PhotoContextTests.swift; sourceTree = "<group>"; };
+		A77C00000000000000000311 /* DiaryBatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DiaryBatch.swift; sourceTree = "<group>"; };
+		A77C00000000000000000312 /* DiaryBatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/DiaryBatchTests.swift; sourceTree = "<group>"; };
 		AA4CB80FCD8C8C9B57138AB1 /* FoodHistorySearch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoodHistorySearch.swift; path = Persistence/FoodHistorySearch.swift; sourceTree = "<group>"; };
 		B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		B826A87C8AF4E300C811C1DE /* Release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		C19713331423C1416155D095 /* MacroApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacroApp.swift; path = App/MacroApp.swift; sourceTree = "<group>"; };
 		C59DCAAB6FEDDC2E3FA31DDB /* HankenGrotesk-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "HankenGrotesk-Regular.ttf"; path = "Macro/Resources/Fonts/HankenGrotesk-Regular.ttf"; sourceTree = "<group>"; };
 		C6F243FE80501399074852C3 /* MacroUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacroUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCE7CD5AE91CAAFBD471D238 /* NutritionCalculator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionCalculator.swift; path = Services/NutritionCalculator.swift; sourceTree = "<group>"; };
+		D3BB5CC743919B3B39A4F0C2 /* MacroCaloriesWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacroCaloriesWidget.swift; path = MacroWidget/MacroCaloriesWidget.swift; sourceTree = "<group>"; };
 		DB6DBBA1D80B1D5BA6DC8CE3 /* LocalStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LocalStore.swift; path = Persistence/LocalStore.swift; sourceTree = "<group>"; };
 		DFDFAB477BF06E45B2A74A48 /* HankenGrotesk-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "HankenGrotesk-Medium.ttf"; path = "Macro/Resources/Fonts/HankenGrotesk-Medium.ttf"; sourceTree = "<group>"; };
 		EB07A016B576AAEF1E7314FF /* RedesignFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignFixtures.swift; path = Macro/Design/RedesignFixtures.swift; sourceTree = "<group>"; };
 		EF2C2E8D1C824F0A8AA385E3 /* HankenGrotesk-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; name = "HankenGrotesk-OFL.txt"; path = "Macro/Resources/Fonts/HankenGrotesk-OFL.txt"; sourceTree = "<group>"; };
+		F3D84546F8A57DFCB72A91EF /* WidgetNutritionSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetNutritionSnapshot.swift; path = MacroWidgetShared/WidgetNutritionSnapshot.swift; sourceTree = "<group>"; };
 		F86053472B95D336B00285FF /* JetBrainsMono-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "JetBrainsMono-Bold.ttf"; path = "Macro/Resources/Fonts/JetBrainsMono-Bold.ttf"; sourceTree = "<group>"; };
 		F872E7E969326C9F2E329B58 /* MealLogCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MealLogCard.swift; path = Features/Home/MealLogCard.swift; sourceTree = "<group>"; };
 		F91A087348E7C8CAC05BD842 /* HankenGrotesk-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "HankenGrotesk-SemiBold.ttf"; path = "Macro/Resources/Fonts/HankenGrotesk-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -137,6 +176,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				E070438B109A98057DD8C9BB /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		44C234CB209C6C7FCAD9C784 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				40AA1FAA26F1DA86AF9EE6D5 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -177,6 +224,8 @@
 				35B4EB7E8B3EFCD09FFC6D6F /* JetBrainsMono-Regular.ttf */,
 				EB07A016B576AAEF1E7314FF /* RedesignFixtures.swift */,
 				05A91D374FA65192C18005FB /* RedesignTests.swift */,
+				F3D84546F8A57DFCB72A91EF /* WidgetNutritionSnapshot.swift */,
+				D3BB5CC743919B3B39A4F0C2 /* MacroCaloriesWidget.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -205,6 +254,7 @@
 				353FBC8DF2AC6CC9BBCED7EA /* DiaryCalendar.swift */,
 				35DADD0FF6E184797EED2BA7 /* LoggingController.swift */,
 				AA4CB80FCD8C8C9B57138AB1 /* FoodHistorySearch.swift */,
+				CCE7CD5AE91CAAFBD471D238 /* NutritionCalculator.swift */,
 			);
 			path = Macro;
 			sourceTree = "<group>";
@@ -214,6 +264,7 @@
 			children = (
 				5AE3FA9842A2AE38FC731D22 /* DiaryTests.swift */,
 				7E25C388D886FE58DC74AF2F /* FoodHistoryTests.swift */,
+				698F605CEBF86F85D1501F57 /* WidgetNutritionTests.swift */,
 			);
 			path = MacroTests;
 			sourceTree = "<group>";
@@ -232,6 +283,7 @@
 				1E4E0AD879117082544C0782 /* Macro.app */,
 				4C3E364E95D0BD1172876935 /* MacroTests.xctest */,
 				C6F243FE80501399074852C3 /* MacroUITests.xctest */,
+				5509153900BDBBB4FC79F7FA /* MacroWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -242,6 +294,8 @@
 				06D73649ACB1464CB8A85D7C /* Debug.xcconfig */,
 				B826A87C8AF4E300C811C1DE /* Release.xcconfig */,
 				1CC221CF0C514AD134799FF0 /* Info.plist */,
+				143670C6E121DD62A34A28A4 /* Widget-Info.plist */,
+				7835D6E245ABBEE8799FD38E /* MacroWidget.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -290,10 +344,12 @@
 				8F1D5762AD2F7F646FD958A9 /* Sources */,
 				440BF6802CC95B43215DCDD6 /* Frameworks */,
 				D9EEA258432B950AB35A46C2 /* Resources */,
+				4A2250C3267908BDA1CD4AD9 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				25C6ADB03801E40CD4C07000 /* PBXTargetDependency */,
 			);
 			name = Macro;
 			productName = Macro;
@@ -318,6 +374,23 @@
 			productReference = 4C3E364E95D0BD1172876935 /* MacroTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		EDBF5ABF7C39844AB1407237 /* MacroWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 08CAEC113C7994A9B7305EB2 /* Build configuration list for PBXNativeTarget "MacroWidget" */;
+			buildPhases = (
+				C0080B364B8EA41AB56FA977 /* Sources */,
+				44C234CB209C6C7FCAD9C784 /* Frameworks */,
+				B1F5C21DAD641C286EF7CB00 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacroWidget;
+			productName = MacroWidget;
+			productReference = 5509153900BDBBB4FC79F7FA /* MacroWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -327,6 +400,22 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1500;
 				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					8E37CF2152BFE6F052C20901 = {
+						SystemCapabilities = {
+							com.apple.ApplicationGroups.iOS = {
+								enabled = 1;
+							};
+						};
+					};
+					EDBF5ABF7C39844AB1407237 = {
+						SystemCapabilities = {
+							com.apple.ApplicationGroups.iOS = {
+								enabled = 1;
+							};
+						};
+					};
+				};
 			};
 			buildConfigurationList = BD03C7E38DA9BAD3B2BF1AA5 /* Build configuration list for PBXProject "Macro" */;
 			compatibilityVersion = "Xcode 3.2";
@@ -344,6 +433,7 @@
 				8E37CF2152BFE6F052C20901 /* Macro */,
 				E7E42A3C5F1D4E8CE50E188A /* MacroTests */,
 				13F70F2C02F705BA58FE66A3 /* MacroUITests */,
+				EDBF5ABF7C39844AB1407237 /* MacroWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -360,6 +450,17 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1F5C21DAD641C286EF7CB00 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				63D3234C545B8BF9E33C05F9 /* HankenGrotesk-SemiBold.ttf in Resources */,
+				A2C9A52CE204202B3D0534B3 /* JetBrainsMono-Medium.ttf in Resources */,
+				07D0FCE5E152E9C1C0C329FE /* HankenGrotesk-OFL.txt in Resources */,
+				52426055E85AA1F534776EBC /* JetBrainsMono-OFL.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,6 +492,7 @@
 				60E2ED49D79FB423325AA461 /* RedesignTests.swift in Sources */,
 				A77C00000000000000000114 /* PhotoContextTests.swift in Sources */,
 				A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */,
+				504DE679B3224F88C8B98CCD /* WidgetNutritionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -425,6 +527,8 @@
 				A77C00000000000000000113 /* MealPhotoThumbnail.swift in Sources */,
 				0D30F38890FCB9D279C625F2 /* DailySummaryView.swift in Sources */,
 				09C78BEC6F6FA08D7A014605 /* RedesignFixtures.swift in Sources */,
+				7FD9AB8FE3FDAD882C4491CA /* WidgetNutritionSnapshot.swift in Sources */,
+				5FE3EFB09B7486D8A3AF785C /* NutritionCalculator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -436,9 +540,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0080B364B8EA41AB56FA977 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E3015EBEAE34E29548F4AAE /* WidgetNutritionSnapshot.swift in Sources */,
+				D8E8E68E9264357D17ECB59E /* MacroCaloriesWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		25C6ADB03801E40CD4C07000 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = MacroWidget;
+			target = EDBF5ABF7C39844AB1407237 /* MacroWidget */;
+			targetProxy = F0BB8469D5F8FEF57E85EF46 /* PBXContainerItemProxy */;
+		};
 		684967F481887658D505BAB5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = Macro;
@@ -482,6 +601,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/MacroWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BG6H6LJBZK;
@@ -503,6 +623,35 @@
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
+		};
+		29F221073866AF15BC437A70 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 06D73649ACB1464CB8A85D7C /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/MacroWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BG6H6LJBZK;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MACRO_BUNDLE_ID).widget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 		4B9DB3B6708457CE33C96671 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -603,6 +752,36 @@
 			};
 			name = Release;
 		};
+		7349E0CA0D6C23327227B1D3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B826A87C8AF4E300C811C1DE /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/MacroWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BG6H6LJBZK;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MACRO_BUNDLE_ID).widget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		C52A90C65AC38CBB2DF8F910 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 06D73649ACB1464CB8A85D7C /* Debug.xcconfig */;
@@ -693,6 +872,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/MacroWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BG6H6LJBZK;
@@ -722,6 +902,15 @@
 			buildConfigurations = (
 				0FCA9B47174C3474A6C320ED /* Release */,
 				C52A90C65AC38CBB2DF8F910 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		08CAEC113C7994A9B7305EB2 /* Build configuration list for PBXNativeTarget "MacroWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7349E0CA0D6C23327227B1D3 /* Release */,
+				29F221073866AF15BC437A70 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

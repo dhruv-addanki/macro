@@ -53,14 +53,57 @@ struct DiaryTests {
     }
 
     @Test func formulaAndManualGoalHistory() throws {
-        let goal = try NutritionCalculator.goal(age: 29, heightCM: 178, weightKG: 82, sex: "male", activity: "moderate", goalType: "maintain")
-        #expect(goal.calories == 2700)
+        let goal = try NutritionCalculator.goal(age: 29, heightCM: 178, weightKG: 82, sex: "male", activity: .lowActive, goalType: "maintain")
+        #expect(goal.calories == 2975)
         let store = try LocalStore(inMemory: true)
         try store.setGoal(goal, date: "2026-10-22")
-        try store.setGoal(Nutrition(calories: 2200, proteinG: 138, fatG: 73, carbsG: 248), date: "2026-10-23")
-        #expect(store.goal(on: "2026-10-22")?.calories == 2700)
-        #expect(store.goal(on: "2026-10-23")?.calories == 2200)
+        let fixed = NutritionCalculator.macroTargets(calories: 3000, weightKG: 75, activity: .active)
+        try store.setGoal(fixed, date: "2026-10-23")
+        #expect(store.goal(on: "2026-10-22")?.calories == 2975)
+        #expect(store.goal(on: "2026-10-23")?.nutrition == fixed)
+        #expect(store.goal(on: "2026-10-24")?.calories == 3000)
         #expect(store.goal(on: "2026-10-21") == nil)
+    }
+
+    @Test func maintenanceMatchesOfficialCalculatorAcrossActivityLevels() throws {
+        for (sex, age, height, weight, expected) in [
+            ("female", 22, 165.0, 63.0, [2112.21, 2275.37, 2412.55, 2645.44]),
+            ("male", 29, 178.0, 82.0, [2752.20, 2969.88, 3155.93, 3513.65])
+        ] {
+            for (activity, reference) in zip(NutritionCalculator.Activity.allCases, expected) {
+                let estimate = try NutritionCalculator.maintenanceCalories(age: age, heightCM: height, weightKG: weight, sex: sex, activity: activity)
+                #expect(abs(estimate - reference) < 0.01)
+            }
+        }
+        #expect(NutritionCalculator.Activity(rawValue: "high") == .active)
+    }
+
+    @Test func goalAdjustmentsAndMacroBounds() throws {
+        func goal(_ mode: String) throws -> Nutrition {
+            try NutritionCalculator.goal(age: 22, heightCM: 165, weightKG: 63, sex: "female", activity: .lowActive, goalType: mode)
+        }
+        #expect(try goal("maintain").calories == 2275)
+        #expect(try goal("lose").calories == 2050)
+        #expect(try goal("gain").calories == 2400)
+        #expect(throws: NutritionCalculator.EstimateError.self) {
+            try NutritionCalculator.goal(age: 18, heightCM: 165, weightKG: 63, sex: "female", activity: .inactive, goalType: "maintain")
+        }
+        #expect(throws: NutritionCalculator.EstimateError.self) {
+            try NutritionCalculator.goal(age: 22, heightCM: 165, weightKG: 49, sex: "female", activity: .inactive, goalType: "lose")
+        }
+        #expect(throws: NutritionCalculator.EstimateError.self) {
+            try NutritionCalculator.goal(age: 90, heightCM: 145, weightKG: 45, sex: "female", activity: .inactive, goalType: "lose")
+        }
+
+        let fixed = NutritionCalculator.macroTargets(calories: 3000, weightKG: 75, activity: .active)
+        #expect(fixed == Nutrition(calories: 3000, proteinG: 120, fatG: 100, carbsG: 405))
+        let noWeight = NutritionCalculator.macroTargets(calories: 3000, weightKG: 0, activity: .inactive)
+        #expect(noWeight == Nutrition(calories: 3000, proteinG: 150, fatG: 100, carbsG: 375))
+        let proteinCapped = NutritionCalculator.macroTargets(calories: 1200, weightKG: 125, activity: .active)
+        #expect(abs(proteinCapped.calories - (4 * proteinCapped.proteinG + 9 * proteinCapped.fatG + 4 * proteinCapped.carbsG)) < 0.01)
+        #expect(abs(proteinCapped.proteinG * 4 / 1200 - 0.35) < 0.0001)
+        #expect(abs(proteinCapped.fatG * 9 / 1200 - 0.20) < 0.0001)
+        #expect(abs(proteinCapped.carbsG * 4 / 1200 - 0.45) < 0.0001)
     }
 
     @Test func repeatedSubmissionCannotDuplicateMeals() throws {

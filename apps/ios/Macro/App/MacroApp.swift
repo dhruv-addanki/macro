@@ -56,7 +56,13 @@ struct MacroApp: App {
     @MainActor private func start() {
         do {
             let testing = ProcessInfo.processInfo.arguments.contains("--uitesting")
-            let store = try LocalStore(inMemory: testing)
+            #if DEBUG && targetEnvironment(simulator)
+            let widgetPreviewFile = RedesignFixtures.enabled && ProcessInfo.processInfo.arguments.contains("--widget-preview")
+                ? WidgetNutritionSnapshot.containerFile() : nil
+            #else
+            let widgetPreviewFile: URL? = nil
+            #endif
+            let store = try LocalStore(inMemory: testing, widgetSnapshotFile: widgetPreviewFile)
             #if DEBUG
             // Explicit developer transfer into this device's diary; no personal data is bundled.
             let arguments = ProcessInfo.processInfo.arguments

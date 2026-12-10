@@ -41,15 +41,3 @@ enum DiaryCalendar {
         return "\(prefix) · \(date.formatted(.dateTime.month(.abbreviated).day()))"
     }
 }
-
-enum NutritionCalculator {
-    static func goal(age: Int, heightCM: Double, weightKG: Double, sex: String, activity: String, goalType: String) throws -> Nutrition {
-        guard (18...100).contains(age), (100...250).contains(heightCM), (30...350).contains(weightKG) else { throw DiaryError.invalidGoal }
-        let resting = 10 * weightKG + 6.25 * heightCM - 5 * Double(age) + (sex == "male" ? 5 : -161)
-        let factor = activity == "low" ? 1.2 : activity == "high" ? 1.75 : 1.5
-        let adjustment: Double = goalType == "lose" ? -250 : goalType == "gain" ? 250 : 0
-        let calories = ((resting * factor + adjustment) / 25).rounded() * 25
-        guard calories > 0 else { throw DiaryError.invalidGoal }
-        return Nutrition(calories: calories, proteinG: (calories * 0.25 / 4).rounded(), fatG: (calories * 0.30 / 9).rounded(), carbsG: (calories * 0.45 / 4).rounded())
-    }
-}

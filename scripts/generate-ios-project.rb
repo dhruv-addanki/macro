@@ -1,5 +1,6 @@
 require 'xcodeproj'
 require 'fileutils'
+require_relative 'ios-widget-target'
 
 root = File.expand_path(ARGV[0] || '../apps/ios', __dir__)
 project = Xcodeproj::Project.new(File.join(root, 'Macro.xcodeproj'))
@@ -65,6 +66,7 @@ tests.build_configurations.each do |config|
   config.build_settings['BUNDLE_LOADER'] = '$(TEST_HOST)'
 end
 ui.build_configurations.each { |config| config.build_settings['TEST_TARGET_NAME'] = 'Macro' }
+add_macro_widget_target(project, app)
 project.save
 scheme = Xcodeproj::XCScheme.new
 scheme.configure_with_targets(app, tests)

@@ -241,6 +241,42 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.hasPrefix("400"))
     }
 
+    func testCalculatedGoalAndFixedCalorieOverride() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        let profile = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "tabProfile", "Profile")).firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: 10))
+        profile.tap()
+        let calculate = app.buttons["calculateGoal"]
+        XCTAssertTrue(calculate.waitForExistence(timeout: 5))
+        reveal(calculate, in: app)
+        calculate.tap()
+        let saveEstimate = app.buttons["Calculate & save"]
+        XCTAssertTrue(saveEstimate.waitForExistence(timeout: 5))
+        let preview = app.descendants(matching: .any)["estimatedCalorieGoal"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.value as? String, "3,200 kcal/day")
+        saveEstimate.tap()
+
+        let target = app.buttons["targetCalories"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertTrue(target.label.contains("3,200"))
+        target.tap()
+        let calories = app.textFields["goalCalories"]
+        XCTAssertTrue(calories.waitForExistence(timeout: 5))
+        let calculateMacros = app.switches["Calculate macros from calories"]
+        XCTAssertTrue(calculateMacros.exists)
+        calculateMacros.switches.firstMatch.tap()
+        replace(calories, with: "3000")
+        app.buttons["saveGoals"].tap()
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertTrue(target.label.contains("3,000"))
+        XCTAssertTrue(app.buttons["targetProtein"].label.contains("119"))
+        XCTAssertTrue(app.buttons["targetFat"].label.contains("100"))
+        XCTAssertTrue(app.buttons["targetCarbs"].label.contains("406"))
+    }
+
     func testManualMealEditDeleteAndGoalSave() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]

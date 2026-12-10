@@ -29,6 +29,8 @@
 	<string>$(MACRO_API_BASE_URL)</string>
 	<key>MacroDevAPIToken</key>
 	<string>$(MACRO_DEV_API_TOKEN)</string>
+	<key>MacroWidgetGroup</key>
+	<string>$(MACRO_WIDGET_GROUP)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

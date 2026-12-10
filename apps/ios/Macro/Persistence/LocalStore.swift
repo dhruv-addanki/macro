@@ -1,6 +1,8 @@
 import Foundation
 import Observation
+import OSLog
 import SwiftData
+import WidgetKit
 
 struct LogSnapshot: Codable {
     var id: UUID
@@ -21,8 +23,10 @@ struct DiaryUndo {
 
 @MainActor @Observable
 final class LocalStore {
+    private static let widgetLogger = Logger(subsystem: "Macro", category: "Widget")
     let container: ModelContainer
     let photoStore: MealPhotoStore
+    private let widgetSnapshotFile: URL?
     private var context: ModelContext { container.mainContext }
     private(set) var logs: [MealLog] = []
     private(set) var goals: [NutritionGoal] = []
@@ -30,7 +34,8 @@ final class LocalStore {
     private(set) var profile: UserProfile
     var undoAction: DiaryUndo?
 
-    init(inMemory: Bool = false, url: URL? = nil) throws {
+    init(inMemory: Bool = false, url: URL? = nil, widgetSnapshotFile: URL? = nil) throws {
+        self.widgetSnapshotFile = widgetSnapshotFile ?? (inMemory || url != nil ? nil : WidgetNutritionSnapshot.containerFile())
         if let url {
             photoStore = MealPhotoStore(root: url.deletingLastPathComponent().appendingPathComponent("MealPhotos"))
         } else if inMemory {
@@ -43,7 +48,8 @@ final class LocalStore {
         if let url {
             configuration = ModelConfiguration("Macro", schema: schema, url: url, cloudKitDatabase: .none)
         } else {
-            configuration = ModelConfiguration("Macro", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+            // The app group is only for the aggregate widget snapshot, not the diary database.
+            configuration = ModelConfiguration("Macro", schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none, cloudKitDatabase: .none)
         }
         container = try ModelContainer(for: schema, configurations: [configuration])
         container.mainContext.autosaveEnabled = false
@@ -75,6 +81,28 @@ final class LocalStore {
             return $0.createdAt < $1.createdAt
         }
         drafts = try context.fetch(FetchDescriptor<PendingSubmission>()).filter { !["completed", "canceled"].contains($0.state) }.sorted { $0.createdAt > $1.createdAt }
+        publishWidgetSnapshot()
+    }
+
+    func publishWidgetSnapshot(now: Date = .now) {
+        guard let file = widgetSnapshotFile else { return }
+        let calendar = WidgetNutritionSnapshot.calendar()
+        let nextDay = WidgetNutritionSnapshot.nextDay(after: now, in: calendar)
+        let days = [now, nextDay].reduce(into: [String: WidgetNutrition]()) { days, date in
+            let key = WidgetNutritionSnapshot.dayKey(date, in: calendar)
+            let totals = totals(on: key)
+            let goal = goal(on: key)?.nutrition
+            days[key] = WidgetNutrition(calories: totals.calories, proteinG: totals.proteinG, carbsG: totals.carbsG,
+                                        fatG: totals.fatG, calorieGoal: goal?.calories, proteinGoalG: goal?.proteinG,
+                                        carbsGoalG: goal?.carbsG, fatGoalG: goal?.fatG)
+        }
+        do {
+            if try WidgetNutritionSnapshot(days: days).writeIfChanged(to: file), file == WidgetNutritionSnapshot.containerFile() {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetNutritionSnapshot.kind)
+            }
+        } catch {
+            Self.widgetLogger.error("Could not publish widget totals: \(error.localizedDescription, privacy: .private)")
+        }
     }
 
     func entries(on date: String) -> [MealLog] { logs.filter { $0.dateKey == date } }

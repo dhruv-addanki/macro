@@ -76,6 +76,7 @@ struct AppRootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                store.publishWidgetSnapshot()
                 let today = DiaryCalendar.key(Date())
                 if selectedDate == previousToday { selectedDate = today }
                 previousToday = today

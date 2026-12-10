@@ -58,6 +58,12 @@ Native unit tests cover canonical totals, unknown nutrients, dates/timezones, go
 
 The project regression check also verifies that Run and Profile launch `Macro.app`, both in the checked-in scheme and after isolated project regeneration. This check requires Ruby's `xcodeproj` gem.
 
+### Home Screen widget
+
+Run the Macro scheme, open Macro once, then add the small **Today's Macros** widget from the iOS Home Screen widget gallery. The app and widget extension use the same App Group (`group.$(MACRO_BUNDLE_ID)` by default) for a small totals file. SwiftData, transcripts, and photos stay in the existing app container. The widget requests updates after totals or goals change, and its timeline includes the next local midnight; iOS manages refresh timing.
+
+For device signing, use the same Apple development team for both targets and register the same App Group for both bundle IDs. If a different group is needed, set `MACRO_WIDGET_GROUP` in `Local.xcconfig` for Debug builds, or supply it as a build setting for the intended configuration. Do not change the installed Macro bundle ID just to enable the widget.
+
 To opt into the native live OpenAI test, add `MACRO_TEST_LIVE_AI=1` to the xcodebuild command with the local proxy running. It makes a paid API request but stores the test meal only in an isolated in-memory diary. Real transcription is separately checked using a generated spoken audio sample. Human microphone quality, interruptions, and physical-device behavior still need hands-on testing.
 
 For microphone diagnostics, use `MACRO_TEST_AUDIO=1` on an unlocked physical phone. The opt-in unit check records four seconds, verifies the built-in capture path/file frames, and checks that an interruption-ending event does not stop a fresh recording. It removes its own test recording and never uploads audio. The opt-in recording-sheet UI test uses isolated fixture nutrition, not OpenAI, but requires a separately signed UI-test runner; free Apple developer profiles may hit their installed-app limit. Never remove other apps automatically to make room for that runner.

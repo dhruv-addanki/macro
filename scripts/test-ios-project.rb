@@ -31,12 +31,34 @@ class IOSProjectTest < Minitest::Test
     assert_runnable(ROOT, 'ProfileAction')
   end
 
+  def assert_widget_embedded(root)
+    project = Xcodeproj::Project.open(File.join(root, 'Macro.xcodeproj'))
+    app = project.targets.find { |target| target.name == 'Macro' }
+    widget = project.targets.find { |target| target.name == 'MacroWidget' }
+    refute_nil widget
+    assert_equal 'com.apple.product-type.app-extension', widget.product_type
+    assert app.dependencies.any? { |dependency| dependency.target == widget }
+    phase = app.copy_files_build_phases.find { |phase| phase.symbol_dst_subfolder_spec == :plug_ins }
+    assert_includes phase.files_references, widget.product_reference
+    [app, widget].each do |target|
+      assert_includes target.source_build_phase.files_references.map(&:path), 'MacroWidgetShared/WidgetNutritionSnapshot.swift'
+      target.build_configurations.each do |configuration|
+        assert_equal 'Config/MacroWidget.entitlements', configuration.build_settings['CODE_SIGN_ENTITLEMENTS']
+      end
+    end
+  end
+
+  def test_widget_is_embedded_and_shares_its_snapshot_contract
+    assert_widget_embedded(ROOT)
+  end
+
   def test_regeneration_preserves_runnable_actions
     Dir.mktmpdir('macro-project-test') do |root|
       output, error, status = Open3.capture3(RbConfig.ruby, File.join(__dir__, 'generate-ios-project.rb'), root)
       assert status.success?, "#{output}\n#{error}"
       assert_runnable(root, 'LaunchAction')
       assert_runnable(root, 'ProfileAction')
+      assert_widget_embedded(root)
     end
   end
 end

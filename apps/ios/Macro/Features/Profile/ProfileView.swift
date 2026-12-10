@@ -55,7 +55,7 @@ struct ProfileView: View {
                     preference("Current weight", value: store.profile.weightKG > 0
                                ? (store.profile.units == "imperial" ? "\((store.profile.weightKG * 2.20462).nutrientText) lb" : "\(store.profile.weightKG.nutrientText) kg")
                                : "Not set")
-                    preference("Activity", value: store.profile.activity.capitalized)
+                    preference("Activity", value: store.profile.age > 0 ? NutritionCalculator.Activity(rawValue: store.profile.activity)?.title ?? "Not set" : "Not set")
                     unitsRow
                 } header: { SectionCaption(title: "Preferences") }
                 .listRowBackground(MacroTheme.panel)
@@ -182,19 +182,24 @@ struct GoalEditor: View {
     @State private var date = Date()
     @State private var error: String?
 
+    private var suggested: Nutrition {
+        NutritionCalculator.macroTargets(calories: calories, weightKG: store.profile.weightKG,
+            activity: NutritionCalculator.Activity(rawValue: store.profile.activity) ?? .inactive)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Daily target") {
                     number("Calories", value: $calories).accessibilityIdentifier("goalCalories")
                     DatePicker("Starts", selection: $date, displayedComponents: .date)
-                    Toggle("Balanced macro split", isOn: $balanced)
+                    Toggle("Calculate macros from calories", isOn: $balanced)
                 }.listRowBackground(MacroTheme.panel)
                 Section("Macro targets") {
                     if balanced {
-                        LabeledContent("Protein", value: "\((calories * 0.25 / 4).roundedText) g")
-                        LabeledContent("Fat", value: "\((calories * 0.30 / 9).roundedText) g")
-                        LabeledContent("Carbs", value: "\((calories * 0.45 / 4).roundedText) g")
+                        LabeledContent("Protein", value: "\(suggested.proteinG.roundedText) g")
+                        LabeledContent("Fat", value: "\(suggested.fatG.roundedText) g")
+                        LabeledContent("Carbs", value: "\(suggested.carbsG.roundedText) g")
                     } else {
                         number("Protein (g)", value: $protein)
                         number("Fat (g)", value: $fat)
@@ -211,7 +216,7 @@ struct GoalEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark") {
                         do {
-                            let value = balanced ? Nutrition(calories: calories, proteinG: (calories * 0.25 / 4).rounded(), fatG: (calories * 0.30 / 9).rounded(), carbsG: (calories * 0.45 / 4).rounded()) : Nutrition(calories: calories, proteinG: protein, fatG: fat, carbsG: carbs)
+                            let value = balanced ? suggested : Nutrition(calories: calories, proteinG: protein, fatG: fat, carbsG: carbs)
                             try store.setGoal(value, date: DiaryCalendar.key(date))
                             dismiss()
                         } catch { self.error = error.localizedDescription }

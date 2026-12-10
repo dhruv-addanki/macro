@@ -7,11 +7,16 @@ struct GoalSetupView: View {
     @State private var height: Double = 0
     @State private var weight: Double = 0
     @State private var sex = "male"
-    @State private var activity = "moderate"
+    @State private var activity = NutritionCalculator.Activity.inactive
     @State private var goal = "maintain"
     @State private var error: String?
 
     private var imperial: Bool { store.profile.units == "imperial" }
+    private var heightCM: Double { imperial ? height * 2.54 : height }
+    private var weightKG: Double { imperial ? weight / 2.20462 : weight }
+    private var estimate: Nutrition? {
+        try? NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal)
+    }
 
     var body: some View {
         NavigationStack {
@@ -22,16 +27,24 @@ struct GoalSetupView: View {
                     number(imperial ? "Height (in)" : "Height (cm)", value: $height)
                     number(imperial ? "Weight (lb)" : "Weight (kg)", value: $weight)
                     Picker("Activity", selection: $activity) {
-                        Text("Low").tag("low"); Text("Moderate").tag("moderate"); Text("High").tag("high")
+                        ForEach(NutritionCalculator.Activity.allCases, id: \.self) { level in Text(level.title).tag(level) }
                     }
+                    Text(activity.summary).font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
                     Picker("Goal", selection: $goal) {
                         Text("Lose").tag("lose"); Text("Maintain").tag("maintain"); Text("Gain").tag("gain")
                     }
                 }.listRowBackground(MacroTheme.panel)
                 Section {
+                    if let estimate {
+                        LabeledContent("Estimated target", value: "\(estimate.calories.roundedText) kcal/day")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Estimated target")
+                            .accessibilityValue("\(estimate.calories.roundedText) kcal/day")
+                            .accessibilityIdentifier("estimatedCalorieGoal")
+                    }
                     Button("Calculate & save", systemImage: "checkmark") { calculate() }
                         .buttonStyle(PrimaryActionStyle()).frame(maxWidth: .infinity)
-                    Text("Adult starting estimate. Use manual targets for pregnancy, breastfeeding, or a prescribed diet.")
+                    Text("Starting estimate for adults 19 and older. Use manual targets for pregnancy, breastfeeding, or a prescribed diet.")
                         .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
                 }.listRowBackground(MacroTheme.panel)
                 if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
@@ -43,7 +56,8 @@ struct GoalSetupView: View {
                 age = store.profile.age
                 height = imperial ? store.profile.heightCM / 2.54 : store.profile.heightCM
                 weight = imperial ? store.profile.weightKG * 2.20462 : store.profile.weightKG
-                sex = store.profile.formulaSex; activity = store.profile.activity; goal = store.profile.goalType
+                sex = store.profile.formulaSex; goal = store.profile.goalType
+                activity = age > 0 ? NutritionCalculator.Activity(rawValue: store.profile.activity) ?? .inactive : .inactive
             }
         }.preferredColorScheme(.dark).tint(MacroTheme.accent)
     }
@@ -54,11 +68,9 @@ struct GoalSetupView: View {
 
     private func calculate() {
         do {
-            let cm = imperial ? height * 2.54 : height
-            let kg = imperial ? weight / 2.20462 : weight
-            let nutrition = try NutritionCalculator.goal(age: age, heightCM: cm, weightKG: kg, sex: sex, activity: activity, goalType: goal)
-            store.profile.age = age; store.profile.heightCM = cm; store.profile.weightKG = kg
-            store.profile.formulaSex = sex; store.profile.activity = activity; store.profile.goalType = goal
+            let nutrition = try NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal)
+            store.profile.age = age; store.profile.heightCM = heightCM; store.profile.weightKG = weightKG
+            store.profile.formulaSex = sex; store.profile.activity = activity.rawValue; store.profile.goalType = goal
             try store.setGoal(nutrition)
             dismiss()
         } catch { self.error = error.localizedDescription }
