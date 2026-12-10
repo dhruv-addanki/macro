@@ -1,10 +1,14 @@
 import SwiftUI
 
 /// A thin card under the day's macros: one line on how the day's nutrition looks.
+/// At accessibility text sizes the note wraps instead, so it isn't cut down to a few words.
 /// Tapping opens the full breakdown for the day.
 struct NutrientsPanel: View {
     var note: NutritionNote
     var open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// How far the dot's center sits above the first line's baseline: about half the x-height.
+    @ScaledMetric(relativeTo: .subheadline) private var dotLift: CGFloat = 4
 
     var body: some View {
         Button(action: open) {
@@ -14,10 +18,12 @@ struct NutrientsPanel: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MacroTheme.secondary)
                 }
-                HStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
                     GlowDot(color: note.tone.color)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + dotLift }
                     Text(note.text).font(MacroTypography.text(14, weight: .medium, relativeTo: .subheadline))
-                        .foregroundStyle(MacroTheme.primary).lineLimit(1).truncationMode(.tail)
+                        .foregroundStyle(MacroTheme.primary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("nutritionNote")
                 }
