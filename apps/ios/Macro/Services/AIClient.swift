@@ -19,12 +19,17 @@ protocol MealAI: Sendable {
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String
     /// Optional nutrients for foods logged before they existed, one entry per food sent.
     func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]]
+    /// One plain-language line about a day's nutrition for the Home card.
+    func nutritionInsight(_ input: NutritionInsightRequest, configuration: ProxyConfiguration) async throws -> NutritionInsightResponse
 }
 
 extension MealAI {
     var supportsDiaryEdits: Bool { false }
     func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]] {
         throw AIError.message("Filling in past nutrients is not available here.")
+    }
+    func nutritionInsight(_ input: NutritionInsightRequest, configuration: ProxyConfiguration) async throws -> NutritionInsightResponse {
+        throw AIError.message("Nutrition insights are not available here.")
     }
 }
 
@@ -101,6 +106,15 @@ struct AIClient: MealAI {
         return try await perform(request, as: NutrientBackfillResponse.self).estimates
     }
 
+    func nutritionInsight(_ input: NutritionInsightRequest, configuration: ProxyConfiguration) async throws -> NutritionInsightResponse {
+        var request = request(path: "v1/nutrients/insight", configuration: configuration)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 60
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(input)
+        return try await perform(request, as: NutritionInsightResponse.self)
+    }
+
     func status(configuration: ProxyConfiguration) async throws -> ProxyStatus {
         try await perform(request(path: "v1/status", configuration: configuration), as: ProxyStatus.self)
     }
@@ -144,6 +158,10 @@ struct UITestAI: MealAI {
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String {
         _ = try RecordingAnalysis.inspect(file)
         return "I ate a banana and Greek yogurt."
+    }
+
+    func nutritionInsight(_ input: NutritionInsightRequest, configuration: ProxyConfiguration) async throws -> NutritionInsightResponse {
+        NutritionInsightResponse(insight: "Lunch was salty, and fruit and veg are light so far", tone: "watch")
     }
 }
 #endif

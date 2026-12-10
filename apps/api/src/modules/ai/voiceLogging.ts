@@ -1,16 +1,18 @@
 import OpenAI from "openai";
-import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, nutrientBackfillOutputJSONSchema, validateDiaryBatch, validateNutrientBackfill, voiceOutputJSONSchema,
-  type DiaryBatchRequest, type DiaryBatchResult, type NutrientBackfillRequest, type NutrientBackfillResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
+import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, insightTotals, nutrientBackfillOutputJSONSchema, nutritionInsightOutputJSONSchema, validateDiaryBatch, validateNutrientBackfill, validateNutritionInsight, voiceOutputJSONSchema,
+  type DiaryBatchRequest, type DiaryBatchResult, type NutrientBackfillRequest, type NutrientBackfillResult, type NutritionInsightRequest, type NutritionInsightResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
 import type { VoiceEnv } from "../../lib/voiceEnv";
 import { foodEditInstructions, voiceLoggingPrompt } from "./prompts/voiceLogging.v1";
 import { foodHistoryInstructions, resolveFoodHistory, resolveHistoricalLogs } from "./foodHistory";
 import { diaryBatchPrompt } from "./prompts/diaryBatch";
 import { nutrientBackfillPrompt } from "./prompts/nutrientBackfill";
+import { nutritionInsightPrompt } from "./prompts/nutritionInsight";
 
 export interface VoiceAI {
   interpret(input: VoiceInterpretRequest): Promise<VoiceInterpretResult>;
   interpretBatch?(input: DiaryBatchRequest): Promise<DiaryBatchResult>;
   fillNutrients?(input: NutrientBackfillRequest): Promise<NutrientBackfillResult>;
+  nutritionInsight?(input: NutritionInsightRequest): Promise<NutritionInsightResult>;
   transcribe(data: Buffer, filename: string, mime: string): Promise<string>;
 }
 
@@ -20,7 +22,7 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
     if (!client) throw Object.assign(new Error("Add OPENAI_API_KEY to apps/api/.env.voice and restart the proxy."), { statusCode: 503, code: "openai_not_configured" });
     return client;
   };
-  async function propose(input: VoiceInterpretRequest | DiaryBatchRequest | NutrientBackfillRequest, prompt: string, name: string, schema: Record<string, unknown>, maxOutputTokens = 12000, effort = env.effort) {
+  async function propose(input: VoiceInterpretRequest | DiaryBatchRequest | NutrientBackfillRequest | Record<string, unknown>, prompt: string, name: string, schema: Record<string, unknown>, maxOutputTokens = 12000, effort = env.effort) {
       const { images = [], ...context } = input as { images?: VoiceInterpretRequest["images"] };
       const response = await configured().responses.create({
         model: env.model, reasoning: { effort }, max_output_tokens: maxOutputTokens,
@@ -53,6 +55,12 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
       // each batch well inside the phone's request timeout; the macros are already fixed.
       return validateNutrientBackfill(await propose(input, nutrientBackfillPrompt, "nutrient_backfill", nutrientBackfillOutputJSONSchema,
         24000, env.effort === "none" ? "none" : "low"), input);
+    },
+    async nutritionInsight(input) {
+      // A short line needs little reasoning; low effort keeps it quick and cheap.
+      const { requestID: _requestID, ...day } = input;
+      return validateNutritionInsight(await propose({ ...day, totals: insightTotals(input) }, nutritionInsightPrompt, "nutrition_insight",
+        nutritionInsightOutputJSONSchema, 4000, env.effort === "none" ? "none" : "low"));
     },
     async transcribe(data, filename, mime) {
       const file = await OpenAI.toFile(data, filename, { type: mime });

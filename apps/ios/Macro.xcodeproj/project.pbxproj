@@ -51,6 +51,7 @@
 		A77C00000000000000000201 /* Features/Workout/WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */; };
 		A77C00000000000000000401 /* Features/Home/NutrientsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000411 /* Features/Home/NutrientsView.swift */; };
 		A77C00000000000000000501 /* Services/NutrientBackfill.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000511 /* Services/NutrientBackfill.swift */; };
+		A77C00000000000000000601 /* Services/NutritionInsights.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000611 /* Services/NutritionInsights.swift */; };
 		A77C00000000000000000202 /* Persistence/WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000212 /* Persistence/WorkoutStore.swift */; };
 		A7DD2781A019B7D17B682784 /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F86053472B95D336B00285FF /* JetBrainsMono-Bold.ttf */; };
 		A9DDD017BBF27ED94674753C /* LoggingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DADD0FF6E184797EED2BA7 /* LoggingController.swift */; };
@@ -151,6 +152,7 @@
 		A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Workout/WorkoutView.swift; sourceTree = "<group>"; };
 		A77C00000000000000000411 /* Features/Home/NutrientsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Home/NutrientsView.swift; sourceTree = "<group>"; };
 		A77C00000000000000000511 /* Services/NutrientBackfill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/NutrientBackfill.swift; sourceTree = "<group>"; };
+		A77C00000000000000000611 /* Services/NutritionInsights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/NutritionInsights.swift; sourceTree = "<group>"; };
 		A77C00000000000000000212 /* Persistence/WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence/WorkoutStore.swift; sourceTree = "<group>"; };
 		AA4CB80FCD8C8C9B57138AB1 /* FoodHistorySearch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoodHistorySearch.swift; path = Persistence/FoodHistorySearch.swift; sourceTree = "<group>"; };
 		B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -256,6 +258,7 @@
 				A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */,
 				A77C00000000000000000411 /* Features/Home/NutrientsView.swift */,
 				A77C00000000000000000511 /* Services/NutrientBackfill.swift */,
+				A77C00000000000000000611 /* Services/NutritionInsights.swift */,
 				4DABEA750DB19903255FB924 /* AIContracts.swift */,
 				A77C00000000000000000311 /* DiaryBatch.swift */,
 				3770D8C31356FEE941696201 /* StoredModels.swift */,
@@ -527,6 +530,7 @@
 				A77C00000000000000000201 /* Features/Workout/WorkoutView.swift in Sources */,
 				A77C00000000000000000401 /* Features/Home/NutrientsView.swift in Sources */,
 				A77C00000000000000000501 /* Services/NutrientBackfill.swift in Sources */,
+				A77C00000000000000000601 /* Services/NutritionInsights.swift in Sources */,
 				A77C00000000000000000202 /* Persistence/WorkoutStore.swift in Sources */,
 				AD5876B6B6626803ED6A0C9A /* AIContracts.swift in Sources */,
 				A77C00000000000000000301 /* DiaryBatch.swift in Sources */,

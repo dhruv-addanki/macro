@@ -1,14 +1,10 @@
 import SwiftUI
 
-/// A thin card under the day's macros: one note on how the day's nutrients look.
+/// A thin card under the day's macros: one line on how the day's nutrition looks.
 /// Tapping opens the full breakdown for the day.
 struct NutrientsPanel: View {
-    var foods: [FoodComponent]
-    /// Share of the day's calorie target eaten so far, when there is a target.
-    var dayProgress: Double?
+    var note: NutritionNote
     var open: () -> Void
-
-    private var note: NutritionNote { .summary(for: foods.map(\.nutrition), dayProgress: dayProgress) }
 
     var body: some View {
         Button(action: open) {
@@ -21,7 +17,9 @@ struct NutrientsPanel: View {
                 HStack(spacing: 10) {
                     GlowDot(color: note.tone.color)
                     Text(note.text).font(MacroTypography.text(14, weight: .medium, relativeTo: .subheadline))
-                        .foregroundStyle(MacroTheme.primary).frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(MacroTheme.primary).lineLimit(1).truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("nutritionNote")
                 }
             }.padding(.horizontal, 16).padding(.vertical, 14).macroPanel().contentShape(Rectangle())
         }
@@ -34,7 +32,8 @@ struct NutrientsPanel: View {
     }
 }
 
-/// A one-line read on a day's nutrients from %DV rules, with no AI call.
+/// A one-line read on a day's nutrients from %DV rules, with no AI call. Home shows it
+/// until the AI-written line for the day arrives, or when that call fails.
 /// Limits (added sugar, saturated fat, sodium, cholesterol, caffeine) count once they pass
 /// 100% of the Daily Value. Targets (vitamins, minerals, fiber) count as low under half
 /// of what the day should have by now, scaled by the share of calories eaten so far,

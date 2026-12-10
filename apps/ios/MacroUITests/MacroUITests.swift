@@ -231,6 +231,10 @@ final class MacroUITests: XCTestCase {
         let panel = app.buttons["openNutrients"]
         XCTAssertTrue(panel.waitForExistence(timeout: 15))
         reveal(panel, in: app)
+        // The AI line replaces the rule-based note once it arrives, on one line.
+        let aiLine = NSPredicate(format: "label CONTAINS %@", "Lunch was salty")
+        expectation(for: aiLine, evaluatedWith: panel)
+        waitForExpectations(timeout: 10)
         attach(app, "Nutrients panel on Home")
         panel.tap()
         let sodium = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sodium")).firstMatch
