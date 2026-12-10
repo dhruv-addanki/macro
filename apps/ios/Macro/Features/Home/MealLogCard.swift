@@ -96,7 +96,8 @@ struct MealLogCard: View {
             let parts = group.nutrients.compactMap { nutrient -> String? in
                 let tally = NutrientTally(nutrient, in: values)
                 guard tally.hasData else { return nil }
-                return "\(nutrient.name) \(tally.isPartial ? "≥ " : "")\(nutrient.amountText(tally.amount)) \(nutrient.unit)"
+                // Non-breaking spaces keep an amount with its unit when the line wraps.
+                return "\(nutrient.name) \(tally.isPartial ? "≥\u{00A0}" : "")\(nutrient.amountText(tally.amount))\u{00A0}\(nutrient.unit)"
             }
             return parts.isEmpty ? nil : "\(group.rawValue): \(parts.joined(separator: " · "))"
         }

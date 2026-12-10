@@ -101,7 +101,7 @@ struct NutrientAveragesPanel: View {
         let days = dayKeys.map { key in store.entries(on: key).flatMap(\.foods).map(\.nutrition) }.filter { !$0.isEmpty }
         VStack(alignment: .leading, spacing: 14) {
             SectionCaption(title: "Nutrients")
-            Text("Daily average").font(MacroTypography.text(22, weight: .medium, relativeTo: .title2))
+            Text("Daily average, \(dayKeys.count) days").font(MacroTypography.text(22, weight: .medium, relativeTo: .title2))
             let averages = Dictionary(uniqueKeysWithValues: OptionalNutrient.allCases.map { nutrient in
                 (nutrient, NutrientTally.average(days.map { NutrientTally(nutrient, in: $0) }))
             })
