@@ -143,13 +143,18 @@ export const VoiceInterpretRequestSchema = z.object({
   target: VoiceContextSchema.nullable(),
   recentLogs: z.array(VoiceContextSchema).max(8),
   previousQuestion: z.string().max(1000).nullable(),
-  history: FoodHistorySchema.optional()
+  history: FoodHistorySchema.optional(),
+  // Set when the user tapped edit on one food: only target.foods[targetFoodIndex] may change.
+  targetFoodIndex: z.number().int().min(0).max(39).nullable().optional()
 }).strict().superRefine((value, ctx) => {
   if (!value.text && !value.images?.length) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add photos or describe your meal before sending" });
   }
   if (value.history && (value.recentLogs.length || value.previousQuestion !== null)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "History-enabled requests use only explicit lookup matches" });
+  }
+  if (value.targetFoodIndex != null && (!value.target || value.targetFoodIndex >= value.target.foods.length)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["targetFoodIndex"], message: "The edited food is not in the target meal" });
   }
 });
 
@@ -188,6 +193,11 @@ export function validateVoiceResult(value: unknown, input: VoiceInterpretRequest
     if (!target || target.revision !== result.expectedRevision) throw new Error("Unknown or stale correction target");
   }
   if (input.history && !input.target && result.action === "update") throw new Error("Reusing food must create a new meal");
+  if (input.target && input.targetFoodIndex != null) {
+    if (result.action !== "update" && result.action !== "lookup_history") throw new Error("A food edit must update the edited food");
+    // The phone keeps every other food, so the replacement must still fit in one meal.
+    if (result.action === "update" && input.target.foods.length - 1 + result.logs[0]!.foods.length > 40) throw new Error("Too many foods in the edited meal");
+  }
   return result;
 }
 

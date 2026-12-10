@@ -222,9 +222,10 @@ struct InterpretRequest: Codable, Sendable {
     var history: FoodHistory? = nil
     var images: [MealImageInput]? = nil
     var editContext: DiaryEditContext? = nil
+    var targetFoodIndex: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history, images, editContext
+        case requestID, text, selectedDate, captureDate, capturedAt, timeZone, target, recentLogs, previousQuestion, history, images, editContext, targetFoodIndex
     }
 
     func encode(to encoder: Encoder) throws {
@@ -241,6 +242,7 @@ struct InterpretRequest: Codable, Sendable {
         try c.encodeIfPresent(history, forKey: .history)
         try c.encodeIfPresent(images, forKey: .images)
         try c.encodeIfPresent(editContext, forKey: .editContext)
+        try c.encodeIfPresent(targetFoodIndex, forKey: .targetFoodIndex)
     }
 }
 

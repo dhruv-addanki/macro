@@ -4,8 +4,11 @@ struct MealLogCard: View {
     var meal: MealLog
     var runningCalories: Double
     @Binding var expanded: Bool
+    /// Opens the voice/photo composer scoped to this whole meal.
     var edit: () -> Void
-    var correct: () -> Void
+    /// Opens the voice/photo composer scoped to one food, by its index in `meal.foods`.
+    var editFood: (Int) -> Void
+    var editManually: () -> Void
     var delete: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -42,7 +45,7 @@ struct MealLogCard: View {
             if expanded {
                 Rectangle().fill(MacroTheme.separator).frame(height: 1)
                 VStack(spacing: 12) {
-                    ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in
+                    ForEach(Array(meal.foods.enumerated()), id: \.offset) { index, food in
                         if food.source == "imported_daily_estimate" {
                             ImportedFoodRows(transcript: meal.transcript)
                             Text("Daily nutrition totals apply to the full list.")
@@ -55,6 +58,11 @@ struct MealLogCard: View {
                                     Spacer()
                                     Text("\(food.nutrition.calories.roundedText) kcal").font(MacroTypography.mono(12))
                                         .foregroundStyle(MacroTheme.accent).fixedSize(horizontal: true, vertical: false)
+                                    Button { editFood(index) } label: {
+                                        Image(systemName: "pencil").font(.system(size: 14)).foregroundStyle(MacroTheme.muted)
+                                            .frame(width: 36, height: 36).contentShape(Rectangle())
+                                    }.buttonStyle(.plain).padding(.vertical, -8)
+                                        .accessibilityLabel("Edit \(food.name)").accessibilityIdentifier("editFood\(index)")
                                 }
                                 Text(food.portion).font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
                                 if !food.ingredients.isEmpty {
@@ -65,7 +73,7 @@ struct MealLogCard: View {
                         }
                     }
                     if typeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 4) { editAction; correctionAction; deleteAction }
+                        VStack(alignment: .leading, spacing: 4) { editAction; manualAction; deleteAction }
                     } else {
                         actions
                     }
@@ -106,7 +114,7 @@ struct MealLogCard: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 20) { editAction; Spacer(minLength: 0); correctionAction; Spacer(minLength: 0); deleteAction }
+        HStack(spacing: 20) { editAction; Spacer(minLength: 0); manualAction; Spacer(minLength: 0); deleteAction }
     }
 
     private var editAction: some View {
@@ -115,10 +123,10 @@ struct MealLogCard: View {
         }.buttonStyle(.plain).accessibilityIdentifier("editMeal")
     }
 
-    private var correctionAction: some View {
-        Button(action: correct) {
-            Label("Correct", systemImage: "mic").font(MacroTypography.text(13)).frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier("correctMeal")
+    private var manualAction: some View {
+        Button(action: editManually) {
+            Label("Edit manually", systemImage: "slider.horizontal.3").font(MacroTypography.text(13)).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("editMealManually")
     }
 
     private var deleteAction: some View {

@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, validateDiaryBatch, voiceOutputJSONSchema,
   type DiaryBatchRequest, type DiaryBatchResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
 import type { VoiceEnv } from "../../lib/voiceEnv";
-import { voiceLoggingPrompt } from "./prompts/voiceLogging.v1";
+import { foodEditInstructions, voiceLoggingPrompt } from "./prompts/voiceLogging.v1";
 import { foodHistoryInstructions, resolveFoodHistory, resolveHistoricalLogs } from "./foodHistory";
 import { diaryBatchPrompt } from "./prompts/diaryBatch";
 
@@ -40,7 +40,7 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
   }
   return {
     async interpret(input) {
-      return resolveFoodHistory(await propose(input, voiceLoggingPrompt + "\n" + foodHistoryInstructions(input), "meal_diary_proposal", voiceOutputJSONSchema), input);
+      return resolveFoodHistory(await propose(input, voiceLoggingPrompt + "\n" + foodHistoryInstructions(input) + foodEditInstructions(input), "meal_diary_proposal", voiceOutputJSONSchema), input);
     },
     async interpretBatch(input) {
       const result = DiaryBatchModelSchema.parse(await propose(input, diaryBatchPrompt(input), "meal_diary_batch", diaryBatchOutputJSONSchema));
