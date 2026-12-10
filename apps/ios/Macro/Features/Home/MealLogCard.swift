@@ -15,30 +15,35 @@ struct MealLogCard: View {
     @State private var details = false
     @State private var confirmDelete = false
 
+    private func toggle() {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { expanded.toggle() }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Button {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { expanded.toggle() }
-            } label: {
-                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-                layout {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(meal.nutrition.calories.roundedText).font(MacroTypography.text(30, weight: .semibold, relativeTo: .title))
-                        Text("kcal").font(MacroTypography.mono(12)).foregroundStyle(MacroTheme.muted)
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(meal.title).font(MacroTypography.text(18, weight: .medium, relativeTo: .headline))
-                            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                        MacroNumbers(nutrition: meal.nutrition, stacked: expanded || typeSize.isAccessibilitySize)
-                        if !expanded {
-                            Text("\(runningCalories.roundedText) kcal so far").font(MacroTypography.mono(11)).foregroundStyle(MacroTheme.muted)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    Image(expanded ? "Collapse" : "Expand").foregroundStyle(MacroTheme.muted).padding(.top, 4)
+            // A tap gesture, not a Button, so a swipe between days that starts on a meal
+            // doesn't also expand or collapse it.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(meal.nutrition.calories.roundedText).font(MacroTypography.text(30, weight: .semibold, relativeTo: .title))
+                    Text("kcal").font(MacroTypography.mono(12)).foregroundStyle(MacroTheme.muted)
                 }
-                .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(meal.title).font(MacroTypography.text(18, weight: .medium, relativeTo: .headline))
+                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    MacroNumbers(nutrition: meal.nutrition, stacked: expanded || typeSize.isAccessibilitySize)
+                    if !expanded {
+                        Text("\(runningCalories.roundedText) kcal so far").font(MacroTypography.mono(11)).foregroundStyle(MacroTheme.muted)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Image(expanded ? "Collapse" : "Expand").foregroundStyle(MacroTheme.muted).padding(.top, 4)
             }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: toggle)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, toggle)
             .accessibilityLabel("\(meal.title), \(meal.nutrition.calories.roundedText) calories. \(expanded ? "Collapse" : "Expand")")
             .accessibilityIdentifier("mealCard")
             .accessibilityValue(expanded ? "Expanded" : "Collapsed")
