@@ -65,6 +65,21 @@ struct DiaryTests {
         #expect(store.goal(on: "2026-10-21") == nil)
     }
 
+    @Test func oneTargetCanCoverEveryPastDay() throws {
+        let store = try LocalStore(inMemory: true)
+        try store.setGoal(Nutrition(calories: 2200, proteinG: 138, fatG: 73, carbsG: 248), date: "2026-11-01")
+        try store.setGoal(Nutrition(calories: 2600, proteinG: 150, fatG: 80, carbsG: 300), date: "2026-11-20")
+        try store.setGoal(Nutrition(calories: 2800, proteinG: 160, fatG: 90, carbsG: 320), date: "2026-12-20")
+        let current = MacroSplit.standard.nutrition(calories: 3000)
+        try store.setGoalForAllDays(current, today: "2026-12-10")
+        #expect(store.goals.count == 1)
+        for day in ["2026-11-01", "2026-11-19", "2026-12-10", "2026-12-25"] {
+            #expect(store.goal(on: day)?.nutrition == current)
+        }
+        #expect(current.calories == 3000 && current.proteinG == 150)
+        #expect(throws: DiaryError.self) { try store.setGoalForAllDays(Nutrition(calories: 0)) }
+    }
+
     @Test func maintenanceMatchesOfficialCalculatorAcrossActivityLevels() throws {
         for (sex, age, height, weight, expected) in [
             ("female", 22, 165.0, 63.0, [2112.21, 2275.37, 2412.55, 2645.44]),
@@ -366,6 +381,45 @@ struct DiaryTests {
         #expect(await ai.sent == 12)
     }
 
+    @Test func nutritionInsightIsFetchedOncePerVersionOfADay() async throws {
+        let store = try LocalStore(inMemory: true)
+        try store.addManual(proposal(date: "2026-12-10"))
+        try store.addManual(proposal(date: "2026-11-01"))
+        let config = AppConfiguration()
+        config.url = "http://127.0.0.1:4001"
+        config.token = "unit-test-token-long-enough"
+        let ai = InsightAI()
+        let insights = NutritionInsights(store: store, configuration: config, ai: ai, defaults: nil)
+        let today = "2026-12-10"
+
+        #expect(insights.note(for: today) == nil)
+        await insights.refreshIfNeeded(date: today, today: today, delay: .zero)
+        #expect(insights.note(for: today) == NutritionNote(text: "Line 1", tone: .good))
+        await insights.refreshIfNeeded(date: today, today: today, delay: .zero)
+        #expect(await ai.requests.count == 1)
+
+        // A new meal makes the old line stale until the new one arrives.
+        try store.addManual(proposal(date: today, calories: 300))
+        #expect(insights.note(for: today) == nil)
+        await insights.refreshIfNeeded(date: today, today: today, delay: .zero)
+        #expect(insights.note(for: today)?.text == "Line 2")
+        let sent = try #require(await ai.requests.last)
+        #expect(sent.foods.count == 2 && sent.inProgress)
+        #expect(UUID(uuidString: sent.requestID) != nil)
+        #expect(sent.requestID == NutritionInsightRequest.requestID(for: sent.fingerprint))
+
+        // Old days without a line keep the rule-based note and spend no call.
+        await insights.refreshIfNeeded(date: "2026-11-01", today: today, delay: .zero)
+        #expect(await ai.requests.count == 2)
+        #expect(insights.request(for: "2026-11-30") == nil)
+
+        // The API's schema needs target sent even when there is none.
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(sent)) as? [String: Any]
+        #expect(body?.keys.contains("target") == true)
+        insights.clear()
+        #expect(insights.note(for: today) == nil)
+    }
+
     @Test func backfillSkipsAFoodEditedWhileItWasEstimated() throws {
         let store = try LocalStore(inMemory: true)
         try store.addManual(proposal())
@@ -397,6 +451,20 @@ struct DiaryTests {
         #expect(average.amount == 13)
         #expect(average.unknownCount == 1)
         #expect(!NutrientTally.average([]).hasData)
+    }
+
+    @Test func nutritionNoteFlagsLimitsAndGapsFromDailyValues() {
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 500)]).tone == .unknown)
+        let junk = NutritionNote.summary(for: [Nutrition(calories: 900, other: [.addedSugarG: 70, .saturatedFatG: 25, .fiberG: 30])])
+        #expect(junk == NutritionNote(text: "Heavy on sugar and saturated fat", tone: .watch))
+        var vitamins: [OptionalNutrient: Double] = [.fiberG: 30, .vitaminCMg: 10, .vitaminDMcg: 1, .vitaminAMcg: 50, .folateMcg: 30]
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 2500, other: vitamins)]).text == "Missing key vitamins")
+        vitamins[.sodiumMg] = 3000
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 2500, other: vitamins)]).text == "High in sodium, missing key vitamins")
+        // Early in the day the same amounts are on pace.
+        let breakfast = [Nutrition(calories: 600, other: [.fiberG: 5, .vitaminCMg: 20, .vitaminDMcg: 3, .vitaminAMcg: 150])]
+        #expect(NutritionNote.summary(for: breakfast, dayProgress: 0.2) == NutritionNote(text: "Looking balanced so far", tone: .good))
+        #expect(NutritionNote.summary(for: breakfast, dayProgress: 1).tone == .watch)
     }
 
     @Test func everyNutrientHasDisplayMetadata() {
@@ -552,6 +620,16 @@ private struct SlowAI: MealAI {
         return InterpretResult(action: "create", logs: [log])
     }
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String { "Lunch" }
+}
+
+private actor InsightAI: MealAI {
+    private(set) var requests: [NutritionInsightRequest] = []
+    func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult { throw DiaryError.invalidFood }
+    func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String { "" }
+    func nutritionInsight(_ input: NutritionInsightRequest, configuration: ProxyConfiguration) async throws -> NutritionInsightResponse {
+        requests.append(input)
+        return NutritionInsightResponse(insight: "Line \(requests.count)", tone: "good")
+    }
 }
 
 private actor BackfillAI: MealAI {

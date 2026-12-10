@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { MAX_MEAL_REQUEST_BYTES, NutrientBackfillRequestSchema, VoiceInterpretRequestSchema, batchLookupQuestion, parseDiaryBatchRequest, validateDiaryBatch, validateNutrientBackfill, validateVoiceResult } from "@macro/shared";
+import { MAX_MEAL_REQUEST_BYTES, NutrientBackfillRequestSchema, NutritionInsightRequestSchema, VoiceInterpretRequestSchema, batchLookupQuestion, parseDiaryBatchRequest, validateDiaryBatch, validateNutrientBackfill, validateNutritionInsight, validateVoiceResult } from "@macro/shared";
 import { z, ZodError } from "zod";
 import { readVoiceEnv, type VoiceEnv } from "./lib/voiceEnv";
 import { VoiceAccess } from "./lib/voiceAccess";
@@ -10,6 +10,8 @@ import { createVoiceAI, type VoiceAI } from "./modules/ai/voiceLogging";
 
 // Daily AI calls the nutrient backfill leaves for normal meal logging.
 export const BACKFILL_LOGGING_RESERVE = 20;
+// Daily AI calls the Home nutrition insight leaves for normal meal logging.
+export const INSIGHT_LOGGING_RESERVE = 10;
 
 type Cached = { hash: string; expires: number; promise: Promise<unknown> };
 
@@ -35,7 +37,7 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
     else if (++window.requests > 30) return reply.code(429).header("Retry-After", "60").send({ error: "rate_limited", message: "Too many requests. Please wait a minute." });
   });
 
-  async function deduplicate(id: string, hash: string, work: () => Promise<unknown>, reserveForLogging = 0) {
+  async function deduplicate(id: string, hash: string, work: () => Promise<unknown>, reserveForLogging = 0, reserved?: { code: string; message: string }) {
     for (const [key, entry] of cache) if (entry.expires < Date.now()) cache.delete(key);
     const existing = cache.get(id);
     if (existing) {
@@ -43,7 +45,7 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
       return existing.promise;
     }
     if (active >= 3 || cache.size >= 100) throw Object.assign(new Error("The local proxy is busy. Try again shortly."), { statusCode: 429 });
-    access.reserveCall(reserveForLogging);
+    access.reserveCall(reserveForLogging, reserved);
     active++;
     const promise = Promise.resolve().then(work).catch((error) => { cache.delete(id); throw error; }).finally(() => { active--; });
     cache.set(id, { hash, expires: Date.now() + 10 * 60000, promise });
@@ -88,6 +90,17 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
       if (!ai.fillNutrients) throw Object.assign(new Error("Nutrient backfill is not configured."), { statusCode: 503 });
       return validateNutrientBackfill(await ai.fillNutrients(input), input);
     }, BACKFILL_LOGGING_RESERVE);
+  });
+
+  // The one-line nutrition insight on Home, refreshed after the day's meals change.
+  // Like the backfill, it never spends the last calls of the day.
+  app.post("/v1/nutrients/insight", async (request) => {
+    const input = NutritionInsightRequestSchema.parse(request.body);
+    const hash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+    return deduplicate(`${principals.get(request)}:insight:${input.requestID}`, hash, async () => {
+      if (!ai.nutritionInsight) throw Object.assign(new Error("Nutrition insights are not configured."), { statusCode: 503 });
+      return validateNutritionInsight(await ai.nutritionInsight(input));
+    }, INSIGHT_LOGGING_RESERVE, { code: "insight_daily_limit", message: "Today's AI calls for nutrition notes are used up; the rest are kept for logging meals." });
   });
 
   app.post("/v1/audio/transcribe", async (request) => {

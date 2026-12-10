@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(LocalStore.self) private var store
     @Environment(LoggingController.self) private var logging
+    @Environment(NutritionInsights.self) private var insights
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var selectedDate: String
@@ -14,6 +15,16 @@ struct HomeView: View {
     @State private var nutrientsPresented = false
 
     private var meals: [MealLog] { store.entries(on: selectedDate) }
+    private var dayProgress: Double? {
+        guard let goal = store.goal(on: selectedDate)?.nutrition, goal.calories > 0 else { return nil }
+        return store.totals(on: selectedDate).calories / goal.calories
+    }
+    /// The AI line once it is in for the current meals, otherwise the rule-based note.
+    private var nutritionNote: NutritionNote {
+        insights.note(for: selectedDate) ?? .summary(for: meals.flatMap(\.foods).map(\.nutrition), dayProgress: dayProgress)
+    }
+    /// Changes whenever the day's meals or target change, which asks for a fresh line.
+    private var insightKey: String { selectedDate + (insights.request(for: selectedDate)?.fingerprint ?? "") }
     private var allExpanded: Bool { !meals.isEmpty && meals.allSatisfy { expandedMeals.contains($0.id) } }
 
     var body: some View {
@@ -25,7 +36,8 @@ struct HomeView: View {
                     DailySummaryView(total: store.totals(on: selectedDate), goal: store.goal(on: selectedDate)?.nutrition,
                                      date: selectedDate, setGoal: openProfile)
                     if !meals.isEmpty {
-                        NutrientsPanel(foods: meals.flatMap(\.foods)) { nutrientsPresented = true }.padding(.top, 14)
+                        NutrientsPanel(note: nutritionNote) { nutrientsPresented = true }.padding(.top, 14)
+                            .task(id: insightKey) { await insights.refreshIfNeeded(date: selectedDate) }
                     }
                     if let error { ErrorLabel(message: error).padding(.top, 16) }
                     drafts

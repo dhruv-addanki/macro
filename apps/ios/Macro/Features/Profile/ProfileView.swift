@@ -193,6 +193,7 @@ struct GoalEditor: View {
     @State private var mode = SplitMode.auto
     @State private var split = MacroSplit.standard
     @State private var date = Date()
+    @State private var allDays = false
     @State private var error: String?
 
     private func suggested(for calories: Double) -> Nutrition {
@@ -206,9 +207,16 @@ struct GoalEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Daily target") {
+                Section {
                     number("Calories", value: $calories).accessibilityIdentifier("goalCalories")
-                    DatePicker("Starts", selection: $date, displayedComponents: .date)
+                    Toggle("Apply to all past days", isOn: $allDays).accessibilityIdentifier("goalAllDays")
+                    if !allDays { DatePicker("Starts", selection: $date, displayedComponents: .date) }
+                } header: {
+                    Text("Daily target")
+                } footer: {
+                    if allDays {
+                        Text("Every day in your diary, past and future, will be measured against this target.")
+                    }
                 }.listRowBackground(MacroTheme.panel)
                 Section("Macro split") {
                     Picker("Macro split", selection: $mode) {
@@ -271,7 +279,11 @@ struct GoalEditor: View {
             let value = target
             store.profile.macroMode = mode.rawValue
             if mode == .manual { store.profile.manualSplit = split }
-            try store.setGoal(value, date: DiaryCalendar.key(date))
+            if allDays {
+                try store.setGoalForAllDays(value)
+            } else {
+                try store.setGoal(value, date: DiaryCalendar.key(date))
+            }
             dismiss()
         } catch { self.error = error.localizedDescription }
     }
@@ -390,6 +402,7 @@ private struct SharedFile: Identifiable { let id = UUID(); let url: URL }
 
 struct PrivacyView: View {
     @Environment(LocalStore.self) private var store
+    @Environment(NutritionInsights.self) private var insights
     @Environment(\.dismiss) private var dismiss
     @State private var exported: SharedFile?
     @State private var confirmClear = false
@@ -416,7 +429,7 @@ struct PrivacyView: View {
             .sheet(item: $exported) { ShareSheet(url: $0.url) }
             .confirmationDialog("Delete all local meals, goals, and drafts? This cannot be undone.", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear all data", role: .destructive) {
-                    do { try store.clearData(); dismiss() } catch { self.error = error.localizedDescription }
+                    do { try store.clearData(); insights.clear(); dismiss() } catch { self.error = error.localizedDescription }
                 }
             }
         }.preferredColorScheme(.dark).tint(MacroTheme.accent)

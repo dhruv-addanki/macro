@@ -338,6 +338,16 @@ final class LocalStore {
         try save()
     }
 
+    /// Makes one target cover every diary day, past and future: replaces the whole target
+    /// history with a single entry starting on the earliest logged (or targeted) day.
+    func setGoalForAllDays(_ nutrition: Nutrition, today: String = DiaryCalendar.key(Date())) throws {
+        guard nutrition.isValid, nutrition.calories > 0, DiaryCalendar.date(today) != nil else { throw DiaryError.invalidGoal }
+        let start = ([today] + logs.map(\.dateKey) + goals.map(\.effectiveFrom)).min() ?? today
+        goals.forEach { context.delete($0) }
+        context.insert(NutritionGoal(effectiveFrom: start, nutrition: nutrition))
+        try save()
+    }
+
     func exportData() throws -> URL {
         struct Backup: Encodable {
             var schemaVersion = 1
