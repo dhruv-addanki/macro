@@ -11,5 +11,6 @@ apps/api/.env
 apps/api/.env.voice
 apps/ios/Config/Local.xcconfig
 apps/ios/DerivedData/
+apps/ios/Macro.xcodeproj/project.xcworkspace/contents.xcworkspacedata
 **/xcuserdata/
 *.xcuserstate

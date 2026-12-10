@@ -48,6 +48,8 @@
 		A77C00000000000000000114 /* PhotoContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000124 /* PhotoContextTests.swift */; };
 		A77C00000000000000000301 /* DiaryBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000311 /* DiaryBatch.swift */; };
 		A77C00000000000000000302 /* DiaryBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000312 /* DiaryBatchTests.swift */; };
+		A77C00000000000000000201 /* Features/Workout/WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */; };
+		A77C00000000000000000202 /* Persistence/WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77C00000000000000000212 /* Persistence/WorkoutStore.swift */; };
 		A7DD2781A019B7D17B682784 /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F86053472B95D336B00285FF /* JetBrainsMono-Bold.ttf */; };
 		A9DDD017BBF27ED94674753C /* LoggingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DADD0FF6E184797EED2BA7 /* LoggingController.swift */; };
 		AD5876B6B6626803ED6A0C9A /* AIContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DABEA750DB19903255FB924 /* AIContracts.swift */; };
@@ -144,6 +146,8 @@
 		A77C00000000000000000124 /* PhotoContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/PhotoContextTests.swift; sourceTree = "<group>"; };
 		A77C00000000000000000311 /* DiaryBatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DiaryBatch.swift; sourceTree = "<group>"; };
 		A77C00000000000000000312 /* DiaryBatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests/DiaryBatchTests.swift; sourceTree = "<group>"; };
+		A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Workout/WorkoutView.swift; sourceTree = "<group>"; };
+		A77C00000000000000000212 /* Persistence/WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence/WorkoutStore.swift; sourceTree = "<group>"; };
 		AA4CB80FCD8C8C9B57138AB1 /* FoodHistorySearch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoodHistorySearch.swift; path = Persistence/FoodHistorySearch.swift; sourceTree = "<group>"; };
 		B6E5B44DBD5BBA1E08FFDF19 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		B826A87C8AF4E300C811C1DE /* Release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
@@ -245,10 +249,12 @@
 				809EA0BD6BA2CB5A1CA769AD /* GoalSetupView.swift */,
 				948F8897AFBFABE7F8C99611 /* ProfileView.swift */,
 				3F19FFC791903BE288ED8CF9 /* ProgressView.swift */,
+				A77C00000000000000000211 /* Features/Workout/WorkoutView.swift */,
 				4DABEA750DB19903255FB924 /* AIContracts.swift */,
 				A77C00000000000000000311 /* DiaryBatch.swift */,
 				3770D8C31356FEE941696201 /* StoredModels.swift */,
 				DB6DBBA1D80B1D5BA6DC8CE3 /* LocalStore.swift */,
+				A77C00000000000000000212 /* Persistence/WorkoutStore.swift */,
 				7AD2E306A583911B73930BB2 /* AIClient.swift */,
 				15A1F1A45E58D12273899C64 /* AudioRecorder.swift */,
 				353FBC8DF2AC6CC9BBCED7EA /* DiaryCalendar.swift */,
@@ -512,6 +518,8 @@
 				96389300D657DCB3E6E948CC /* GoalSetupView.swift in Sources */,
 				044CA3539D62A3DE9F830948 /* ProfileView.swift in Sources */,
 				DFE301150F815F4725513635 /* ProgressView.swift in Sources */,
+				A77C00000000000000000201 /* Features/Workout/WorkoutView.swift in Sources */,
+				A77C00000000000000000202 /* Persistence/WorkoutStore.swift in Sources */,
 				AD5876B6B6626803ED6A0C9A /* AIContracts.swift in Sources */,
 				A77C00000000000000000301 /* DiaryBatch.swift in Sources */,
 				9EB8263F16B7449849D7F064 /* StoredModels.swift in Sources */,

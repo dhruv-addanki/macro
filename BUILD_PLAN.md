@@ -12,7 +12,9 @@ See [the technical outline](./docs/SWIFT_IMPLEMENTATION_PLAN.md) and [hosted ope
 
 ## Implemented
 
-- Home, Progress, Profile, day navigation, goals, expandable meal cards.
+- Home, Progress, Workout, Profile, and a centered meal action in the Liquid Glass bar.
+- Local workout history with name, date, and duration, separate from nutrition totals and storage.
+- Day navigation, goals, and expandable meal cards.
 - Voice, typed, and manual logging; corrections, clarification, Undo, and recoverable drafts.
 - Photo context in the same composer: library/camera input, voice-to-editable-text, explicit Send, and protected recoverable photo drafts. See [feature and rollout](./docs/PHOTO_VOICE_CONTEXT.md).
 - Local persistence, JSON export, and calorie/macro charts.
@@ -36,4 +38,4 @@ See the [Figma redesign implementation and verification record](./docs/design/FI
 4. Before public signup, implement appropriate user access/provisioning and usage controls.
 5. Add cloud diary sync only when requested.
 
-Keep future changes within this diet-only product. Do not reintroduce the retired database, Expo client, standalone photo/barcode services, or old API. Optional meal photos use the current Voice API.
+Keep nutrition and workout logging lightweight and local. Do not reintroduce the retired database, Expo client, standalone photo/barcode services, or old API. Optional meal photos use the current Voice API.

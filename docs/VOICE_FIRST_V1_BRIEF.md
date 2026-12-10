@@ -26,7 +26,7 @@ This is a substantial simplification of the mobile screens and an extension of t
 
 ## Navigation And Visual Design
 
-Use exactly three tabs, in this order: **Home, Progress, Profile**.
+The original nutrition flow used **Home, Progress, Profile**. The [current PRD](../PRD.md) adds Workout between Progress and Profile and places the meal action in the center of the bar.
 
 - Put one prominent accent-colored plus button at the lower right above the tab bar. It opens voice capture, rather than becoming a fourth tab. Keep it clear of the last log and safe-area inset.
 - Preserve the selected Small Ring layout: a compact ring beside the calorie totals, a short date row, simple macro goals, and individual expandable meal cards.
@@ -146,7 +146,7 @@ Keep settings to goals, calculator inputs, units, account/session controls, and 
 
 ## Scope To Remove From The Main Experience
 
-No workouts, exercise-calorie adjustments, My Diet tab, coaching, social features, meal planning, barcode scanning, separate photo modes, searchable food catalog, saved-meal manager, recipe builder, or favorites screens in this version. Photos are optional meal context. Reusing a prior food behind the scenes does not require any of those interfaces.
+No exercise-calorie adjustments, My Diet tab, coaching, social features, meal planning, barcode scanning, separate photo modes, searchable food catalog, saved-meal manager, recipe builder, or favorites screens. Workouts are logged separately and do not affect nutrition. Photos are optional meal context.
 
 Spreadsheet synchronization, importing the referenced chat's records, Apple Health, widgets, and automatic diet adaptation are outside this build. Preserve existing account data and nutrition history during the transition; avoid deleting tables or records simply because a feature leaves navigation.
 

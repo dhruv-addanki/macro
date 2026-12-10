@@ -5,7 +5,7 @@ struct AppRootView: View {
     @Environment(LoggingController.self) private var logging
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var selection = 0
+    @State private var selection: MacroTab = .home
     @State private var selectedDate = DiaryCalendar.key(Date())
     @State private var previousToday = DiaryCalendar.key(Date())
     @State private var undoError: String?
@@ -14,20 +14,30 @@ struct AppRootView: View {
     var body: some View {
         @Bindable var logging = logging
         TabView(selection: $selection) {
-            Tab("Home", image: selection == 0 ? "NavHomeActive" : "NavHome", value: 0) {
-                HomeView(selectedDate: $selectedDate, openProfile: { selection = 2 })
+            Tab("Home", image: "NavHome", value: MacroTab.home) {
+                HomeView(selectedDate: $selectedDate, openProfile: { selection = .profile })
+                    .toolbar(.hidden, for: .tabBar)
             }
-            Tab("Progress", image: selection == 1 ? "NavProgressActive" : "NavProgress", value: 1) {
-                NutritionProgressView { date in selectedDate = date; selection = 0 }
+            Tab("Progress", image: "NavProgress", value: MacroTab.progress) {
+                NutritionProgressView { date in selectedDate = date; selection = .home }
+                    .toolbar(.hidden, for: .tabBar)
             }
-            Tab("Profile", image: selection == 2 ? "NavProfileActive" : "NavProfile", value: 2) {
-                ProfileView(previousTab: { selection = 1 }, nextTab: { selection = 0 })
+            Tab("Workout", systemImage: "dumbbell", value: MacroTab.workout) {
+                WorkoutView(previousTab: { selection = .progress }, nextTab: { selection = .profile })
+                    .toolbar(.hidden, for: .tabBar)
+            }
+            Tab("Profile", image: "NavProfile", value: MacroTab.profile) {
+                ProfileView(previousTab: { selection = .workout }, nextTab: { selection = .home })
+                    .toolbar(.hidden, for: .tabBar)
             }
         }
         .background(EmeraldBackground())
         .tint(MacroTheme.accent)
-        .toolbarColorScheme(.dark, for: .tabBar)
-        .toolbarBackground(MacroTheme.panel.opacity(0.85), for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MacroTabBar(selection: $selection) {
+                logging.begin(date: selection == .home ? selectedDate : DiaryCalendar.key(Date()))
+            }
+        }
         .overlay(alignment: .top) {
             if let undo = store.undoAction {
                 HStack {
@@ -60,7 +70,7 @@ struct AppRootView: View {
                 .interactiveDismissDisabled(logging.busy || logging.audio.isRecording || logging.importingPhotos)
         }
         .onChange(of: logging.completedDate) { _, date in
-            if let date { selectedDate = date; selection = 0 }
+            if let date { selectedDate = date; selection = .home }
         }
         .onChange(of: logging.presented) { _, presented in
             if presented { loggingDetent = typeSize.isAccessibilitySize ? .large : .height(542) }
@@ -69,8 +79,8 @@ struct AppRootView: View {
             #if DEBUG
             if RedesignFixtures.enabled {
                 let arguments = ProcessInfo.processInfo.arguments
-                if arguments.contains("--redesign-progress") { selection = 1 }
-                if arguments.contains("--redesign-profile") { selection = 2 }
+                if arguments.contains("--redesign-progress") { selection = .progress }
+                if arguments.contains("--redesign-profile") { selection = .profile }
             }
             #endif
         }
@@ -85,5 +95,75 @@ struct AppRootView: View {
         .alert("Could not undo", isPresented: Binding(get: { undoError != nil }, set: { if !$0 { undoError = nil } })) {
             Button("OK") { undoError = nil }
         } message: { Text(undoError ?? "") }
+    }
+}
+
+private enum MacroTab: String {
+    case home = "Home", progress = "Progress", workout = "Workout", profile = "Profile"
+
+    func icon(selected: Bool) -> Image {
+        switch self {
+        case .home: Image(selected ? "NavHomeActive" : "NavHome")
+        case .progress: Image(selected ? "NavProgressActive" : "NavProgress")
+        case .workout: Image(systemName: selected ? "dumbbell.fill" : "dumbbell")
+        case .profile: Image(selected ? "NavProfileActive" : "NavProfile")
+        }
+    }
+}
+
+private struct MacroTabBar: View {
+    @Binding var selection: MacroTab
+    var logMeal: () -> Void
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: 4) {
+            tab(.home)
+            tab(.progress)
+            Button(action: logMeal) {
+                Image("Add").frame(width: 60, height: 60)
+            }
+            .buttonStyle(PrimaryActionStyle())
+            .accessibilityLabel("Log meal")
+            .accessibilityIdentifier("addMeal")
+            tab(.workout)
+            tab(.profile)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background {
+            if reduceTransparency { Capsule().fill(MacroTheme.panel) }
+            else { Capsule().fill(MacroTheme.background.opacity(0.3)).glassEffect(.regular.tint(MacroTheme.background.opacity(0.5)), in: .capsule) }
+        }
+        .overlay { Capsule().strokeBorder(.white.opacity(0.10)).allowsHitTesting(false) }
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tab bar")
+    }
+
+    private func tab(_ tab: MacroTab) -> some View {
+        let selected = selection == tab
+        return Button { selection = tab } label: {
+            VStack(spacing: 4) {
+                tab.icon(selected: selected).font(.system(size: 20, weight: .medium)).frame(height: 23)
+                if !typeSize.isAccessibilitySize {
+                    Text(tab.rawValue).font(MacroTypography.text(11, weight: .medium, relativeTo: .caption2))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .contentShape(.capsule)
+            .background(selected ? MacroTheme.accent.opacity(0.14) : .clear, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(selected ? MacroTheme.accent : MacroTheme.secondary)
+        .accessibilityLabel(tab.rawValue)
+        .accessibilityIdentifier("tab\(tab.rawValue)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

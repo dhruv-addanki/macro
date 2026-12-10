@@ -2,6 +2,8 @@
 
 The redesign was implemented in commit `c48ba53`, based on `master` commit `23a04a0`. See [PR #2](https://github.com/dhruv-addanki/macro/pull/2) for integration with the photo and voice composer.
 
+The preview below records the original redesign. The current bar keeps `TabView` for navigation state and uses a custom SwiftUI Liquid Glass capsule for Home, Progress, the centered meal action, Workout, and Profile. The meal action is not a tab. Workout history uses a separate local SwiftData store.
+
 ## Reference And Scope
 
 Source: [Macro App Redesign](https://www.figma.com/design/VRHrnz4flwEISAvSVSnc1Q/Macro-App-Redesign?node-id=0-1).

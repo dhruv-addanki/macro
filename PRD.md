@@ -2,7 +2,7 @@
 
 ## Product
 
-A simple native iPhone diet diary: describe what you ate with voice, text, and optional photos, receive a calorie and macro estimate, and see the result in the day's log. Typed descriptions and manual entry remain available.
+A simple native iPhone diary: describe what you ate with voice, text, and optional photos, receive a calorie and macro estimate, and see the result in the day's log. Typed descriptions and manual entry remain available. Workouts can be logged separately.
 
 The current detailed design source is [VOICE_FIRST_V1_BRIEF.md](./docs/VOICE_FIRST_V1_BRIEF.md). This document replaces the requirements for the retired Expo app.
 
@@ -10,11 +10,11 @@ The current visual source is [Macro App Redesign in Figma](https://www.figma.com
 
 ## Interface
 
-Three tabs: Home, Progress, and Profile. Use the Figma design's deep emerald background with a restrained tonal gradient, off-white text, mint accents, Hanken Grotesk and JetBrains Mono, compact date navigation, and native Apple Liquid Glass on meal cards and appropriate controls. The page background is opaque. The previous curved-line texture is retired.
+Four tabs: Home, Progress, Workout, and Profile. A green Log meal action sits in the center of the Liquid Glass bar between Progress and Workout. It opens the meal composer from any tab, using the selected day on Home and today elsewhere. Use the Figma design's deep emerald background, off-white text, mint accents, Hanken Grotesk and JetBrains Mono, and compact date navigation. The page background is opaque.
 
 Home shows a swipeable day, calorie goal progress, protein/fat/carbohydrate progress, and a vertical meal timeline. Collapsed cards show prominent calories, meal title, macros, and the running daily calorie count. Expanded cards show foods, portions, ingredients, assumptions, and edit/delete actions. A prominent add control opens a composer without starting the microphone. Add photos offers the system Photos picker and camera; Add voice context starts a recording. Stop transcribes into editable text without logging a meal. Send prompt submits the combined context.
 
-Progress shows calorie and macro trends over time. Profile holds lightweight goal inputs, editable goals, preferences, export, and API connection settings.
+Progress shows calorie and macro trends over time. Workout has a dumbbell icon and supports adding, editing, and deleting local workout entries with a name, date, and duration. Workouts do not affect calorie goals or nutrition totals. Profile holds lightweight goal inputs, editable goals, preferences, nutrition diary export, and API connection settings.
 
 ## Logging And Data
 
@@ -33,7 +33,7 @@ Progress shows calorie and macro trends over time. Profile holds lightweight goa
 
 The active implementation is SwiftUI/SwiftData plus Macro Voice API. The legacy Expo client, old API, and old PostgreSQL data are retired and are not import sources.
 
-Out of scope: workouts, barcode scanning, recipes/saved-meal management, social features, public signup, cloud sync, background recording, and TestFlight distribution. Photos are context for the existing meal composer, not a separate scan mode. AI nutrition and visually estimated portions remain editable estimates.
+Out of scope: workout programming, exercise-calorie adjustments, barcode scanning, recipes/saved-meal management, social features, public signup, cloud sync, background recording, and TestFlight distribution. Photos are context for the existing meal composer, not a separate scan mode. AI nutrition and visually estimated portions remain editable estimates.
 
 ## Acceptance
 

@@ -2,6 +2,76 @@ import XCTest
 
 @MainActor
 final class MacroUITests: XCTestCase {
+    func testCenterMealActionAndFourTabs() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        let log = app.buttons["addMeal"]
+        XCTAssertTrue(log.waitForExistence(timeout: 15))
+        let row = ["tabHome", "tabProgress", "addMeal", "tabWorkout", "tabProfile"].map { app.buttons[$0] }
+        for button in row { XCTAssertTrue(button.isHittable) }
+        for (left, right) in zip(row, row.dropFirst()) {
+            XCTAssertLessThanOrEqual(left.frame.maxX, right.frame.minX)
+        }
+        XCTAssertEqual(log.frame.midX, app.frame.midX, accuracy: 2)
+        XCTAssertEqual(log.frame.midY, row[1].frame.midY, accuracy: 2)
+        XCTAssertEqual(app.buttons.matching(identifier: "addMeal").count, 1)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        attach(app, "Centered meal action on Home")
+
+        app.buttons["tabProgress"].tap()
+        XCTAssertTrue(app.staticTexts["progressDates"].waitForExistence(timeout: 5))
+        log.tap()
+        XCTAssertTrue(app.buttons["recordMeal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["recordingInput"].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["progressDates"].waitForExistence(timeout: 5))
+        app.buttons["tabProfile"].tap()
+        XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
+        app.buttons["tabHome"].tap()
+        XCTAssertTrue(app.staticTexts["dailyCalories"].waitForExistence(timeout: 5))
+    }
+
+    func testWorkoutCanBeLoggedEditedAndDeleted() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tabWorkout"].waitForExistence(timeout: 15))
+        app.buttons["tabWorkout"].tap()
+        XCTAssertTrue(app.staticTexts["No workouts logged"].waitForExistence(timeout: 5))
+        attach(app, "Workout empty state")
+        app.buttons["addWorkout"].tap()
+        let save = app.buttons["saveWorkout"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        let name = app.textFields["workoutName"]
+        name.tap()
+        name.typeText("Strength training")
+        save.tap()
+        let workout = app.buttons["workoutEntry"].firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 5))
+        XCTAssertTrue(workout.label.contains("30 min"))
+        attach(app, "Workout history and centered meal action")
+        app.buttons["tabHome"].tap()
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.hasPrefix("0"))
+        app.buttons["tabWorkout"].tap()
+        workout.tap()
+        let duration = app.textFields["workoutDuration"]
+        XCTAssertTrue(duration.waitForExistence(timeout: 5))
+        duration.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        duration.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "45")
+        XCTAssertEqual(duration.value as? String, "45")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(workout.waitForExistence(timeout: 5))
+        XCTAssertTrue(workout.label.contains("45 min"))
+        workout.tap()
+        app.buttons["Delete workout"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["No workouts logged"].waitForExistence(timeout: 5))
+    }
+
     func testPlusOpensComposerWithoutRecordingAndRejectsBlankSend() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -112,7 +182,10 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.buttons["sendMeal"].isHittable)
         attach(app, "Large text photo composer")
         submitMeal(app)
-        XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 10))
+        let dismissed = app.buttons["sendMeal"].waitForNonExistence(timeout: 10)
+        attach(app, "Large text after submitting")
+        XCTAssertTrue(dismissed)
+        XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("205"))
     }
 
     func testRedesignScreensDetailsAndHistoricalRange() throws {
@@ -127,7 +200,7 @@ final class MacroUITests: XCTestCase {
         attach(app, "Redesign expanded meal")
         app.buttons["toggleMealDetails"].tap()
         XCTAssertEqual(app.buttons["mealCard"].firstMatch.value as? String, "Collapsed")
-        app.tabBars.buttons["Progress"].tap()
+        app.buttons["tabProgress"].tap()
         XCTAssertTrue(app.staticTexts["Calories"].waitForExistence(timeout: 5))
         attach(app, "Redesign Progress")
         let currentDates = app.staticTexts["progressDates"].label
@@ -139,7 +212,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["4 of 30 days logged"].exists)
         app.swipeUp()
         attach(app, "Redesign lower charts")
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tabProfile"].tap()
         XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["targetCalories"].label.contains("3,300"))
         attach(app, "Redesign Profile")
@@ -191,10 +264,10 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("102"))
         app.buttons["undoChange"].tap()
         XCTAssertTrue(app.staticTexts["dailyCalories"].label.contains("205"))
-        app.tabBars.buttons["Progress"].tap()
+        app.buttons["tabProgress"].tap()
         XCTAssertTrue(app.staticTexts["Calories"].waitForExistence(timeout: 5))
         attach(app, "Progress")
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tabProfile"].tap()
         XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
         attach(app, "Profile")
         app.buttons["targetCalories"].tap()
@@ -307,7 +380,7 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No meals logged"].waitForExistence(timeout: 5))
         app.buttons["undoChange"].tap()
         XCTAssertTrue(app.buttons["mealCard"].firstMatch.waitForExistence(timeout: 5))
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tabProfile"].tap()
         app.buttons["targetCalories"].tap()
         XCTAssertTrue(app.buttons["saveGoals"].waitForExistence(timeout: 5))
         replace(app.textFields["goalCalories"], with: "2400")
@@ -354,7 +427,7 @@ final class MacroUITests: XCTestCase {
         app.launchArguments = ["--uitesting", "--live-ai"]
         app.launch()
         XCTAssertTrue(app.buttons["typeMeal"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tabProfile"].tap()
         app.buttons["apiConnection"].tap()
         XCTAssertTrue(app.textFields["API URL"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.textFields["API URL"].value as? String, "https://macro-voice-api-production.up.railway.app")
@@ -370,7 +443,9 @@ final class MacroUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["typeMeal"].waitForExistence(timeout: 15))
         attach(app, "Large type Home")
-        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.buttons["addMeal"].isHittable)
+        XCTAssertTrue(app.buttons["tabWorkout"].isHittable)
+        app.buttons["tabProfile"].tap()
         XCTAssertTrue(app.buttons["targetCalories"].waitForExistence(timeout: 5))
         attach(app, "Large type Profile")
         app.buttons["targetCalories"].tap()

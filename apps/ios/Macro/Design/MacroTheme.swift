@@ -146,6 +146,7 @@ struct PrimaryActionStyle: ButtonStyle {
             .font(MacroTypography.text(16, weight: .semibold))
             .foregroundStyle(MacroTheme.actionInk)
             .frame(minHeight: 56)
+            .contentShape(.capsule)
             .background(LinearGradient(colors: [MacroTheme.actionStart, MacroTheme.actionEnd], startPoint: .leading, endPoint: .trailing), in: .capsule)
             .overlay(Capsule().strokeBorder(MacroTheme.accent.opacity(0.35)))
             .opacity(configuration.isPressed ? 0.78 : 1)

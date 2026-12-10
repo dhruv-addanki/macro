@@ -15,7 +15,6 @@ struct MacroApp: App {
                                          .foregroundColor: UIColor(MacroTheme.secondary)], for: .normal)
         segments.setTitleTextAttributes([.font: UIFont(name: "HankenGrotesk-Medium", size: 12) ?? UIFont.systemFont(ofSize: 12),
                                          .foregroundColor: UIColor(MacroTheme.primary)], for: .selected)
-        UITabBar.appearance().unselectedItemTintColor = UIColor(MacroTheme.secondary)
     }
 
     var body: some Scene {

@@ -10,7 +10,9 @@ The only backend is **Macro Voice API**, hosted at `https://macro-voice-api-prod
 
 Typed logging starts at step 2. The OpenAI key stays on Railway. A Mac server is not needed for the configured phone.
 
-The plus button opens the composer without recording. It accepts up to ten photos from the system picker or camera, voice context appended to editable text, or either input alone. Blank submissions are blocked. See [photo and voice context](./docs/PHOTO_VOICE_CONTEXT.md) for limits, storage, and backend-first rollout requirements.
+The green plus in the glass tab bar opens the meal composer without recording. It accepts up to ten photos from the system picker or camera, voice context appended to editable text, or either input alone. Blank submissions are blocked. See [photo and voice context](./docs/PHOTO_VOICE_CONTEXT.md) for limits and storage.
+
+The Workout tab stores workouts by name, date, and duration on the device, separately from the nutrition diary. Workout entries do not affect nutrition totals and are not included in the nutrition diary export or reset.
 
 Explicit references such as “the same garlic bread we logged last time” trigger a hidden lookup across the phone's local diary. Only matching food snapshots go to the API, which reuses their macros at the newly spoken quantity. Ordinary logs send no history. See [food history](./docs/FOOD_HISTORY.md).
 

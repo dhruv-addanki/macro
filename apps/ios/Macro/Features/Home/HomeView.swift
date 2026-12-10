@@ -61,17 +61,6 @@ struct HomeView: View {
                     }
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack {
-                    Spacer()
-                    Button {
-                        logging.begin(date: selectedDate)
-                    } label: { Image("Add").frame(width: 56, height: 56) }
-                        .buttonStyle(PrimaryActionStyle()).accessibilityLabel("Log meal").accessibilityIdentifier("addMeal")
-                }
-                .padding(.horizontal, 24).padding(.vertical, 12)
-                .background(LinearGradient(colors: [MacroTheme.background.opacity(0.4), MacroTheme.backgroundEnd], startPoint: .top, endPoint: .bottom))
-            }
             .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                 shift(value.translation.width < 0 ? 1 : -1)
