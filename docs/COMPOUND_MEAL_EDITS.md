@@ -18,3 +18,7 @@ Automated API and Swift tests cover lookup, validation, atomic saves, clarificat
 ```sh
 MACRO_TEST_LIVE_BATCH=1 npm test -w @macro/api -- --run src/modules/ai/diaryBatch.live.test.ts
 ```
+
+## Editing one logged food or meal
+
+The pencil on a meal card, or on any food row inside an expanded card, opens the same voice/photo/text composer scoped to that item. The request goes to `POST /v1/meals/interpret` with the meal as `target` and, for a single food, `targetFoodIndex`. The model returns `update` with only the replacement food(s); the phone splices them into the original position and keeps every other food, the date, and earlier notes unchanged. One Undo restores the previous food. "Edit manually" on the card still opens the manual editor. Deploy the API before the iPhone build: older APIs reject the new `targetFoodIndex` field.

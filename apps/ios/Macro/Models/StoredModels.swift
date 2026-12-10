@@ -110,11 +110,13 @@ final class PendingSubmission {
     var errorMessage: String?
     var targetID: UUID?
     var targetRevision: Int?
+    /// Set when editing one food of the target meal; only that food is replaced.
+    var targetFoodIndex: Int?
     var requestData: Data?
     var responseData: Data?
     var question: String?
 
-    init(date: String, target: MealLog? = nil) {
+    init(date: String, target: MealLog? = nil, foodIndex: Int? = nil) {
         id = UUID()
         createdAt = Date()
         capturedAt = Date()
@@ -124,6 +126,7 @@ final class PendingSubmission {
         state = "draft"
         targetID = target?.id
         targetRevision = target?.revision
+        targetFoodIndex = target == nil ? nil : foodIndex
     }
 }
 

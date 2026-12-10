@@ -56,8 +56,9 @@ struct HomeView: View {
                                             expanded: Binding(get: { expandedMeals.contains(meal.id) }, set: { value in
                                                 if value { expandedMeals.insert(meal.id) } else { expandedMeals.remove(meal.id) }
                                             }),
-                                            edit: { editMeal = meal },
-                                            correct: { logging.begin(date: meal.dateKey, target: meal, record: false) },
+                                            edit: { logging.begin(date: meal.dateKey, target: meal, record: false) },
+                                            editFood: { index in logging.begin(date: meal.dateKey, target: meal, foodIndex: index, record: false) },
+                                            editManually: { editMeal = meal },
                                             delete: { do { try store.delete(meal) } catch { self.error = error.localizedDescription } })
                             }
                         }

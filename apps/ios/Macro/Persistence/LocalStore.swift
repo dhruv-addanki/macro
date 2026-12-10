@@ -110,8 +110,9 @@ final class LocalStore {
     func goal(on date: String) -> NutritionGoal? { goals.last { $0.effectiveFrom <= date } }
     func log(_ id: UUID) -> MealLog? { logs.first { $0.id == id } }
 
-    func beginSubmission(date: String, target: MealLog? = nil) throws -> PendingSubmission {
-        let draft = PendingSubmission(date: date, target: target)
+    func beginSubmission(date: String, target: MealLog? = nil, foodIndex: Int? = nil) throws -> PendingSubmission {
+        if let foodIndex, !(target?.foods.indices.contains(foodIndex) ?? false) { throw DiaryError.missingTarget }
+        let draft = PendingSubmission(date: date, target: target, foodIndex: foodIndex)
         context.insert(draft)
         try save()
         return draft
@@ -171,7 +172,11 @@ final class LocalStore {
                           request.recentLogs.contains(where: { $0.id == result.targetLogID && $0.revision == result.expectedRevision }) else { throw DiaryError.missingTarget }
                 }
                 before = [snapshot(target)]
-                try target.replace(with: result.logs[0])
+                if let foodIndex = submission.targetFoodIndex {
+                    try target.replace(with: Self.replacingFood(at: foodIndex, in: target.proposal, with: result.logs[0]))
+                } else {
+                    try target.replace(with: result.logs[0])
+                }
                 changed = [target]
             }
             submission.responseData = try JSONEncoder().encode(result)
@@ -189,7 +194,7 @@ final class LocalStore {
         if before.count > deleted.count { summary.append("\(before.count - deleted.count) updated") }
         if !deleted.isEmpty { summary.append("\(deleted.count) removed") }
         let label = if result.action != "batch" || (result.logs.count == 1 && batch.isEmpty) {
-            result.action == "update" ? "Meal updated" : "Meal logged"
+            result.action == "update" ? (submission.targetFoodIndex == nil ? "Meal updated" : "Food updated") : "Meal logged"
         } else { summary.joined(separator: " · ") }
         undoAction = DiaryUndo(label: label, before: before, after: Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.revision) }), deletedIDs: deleted)
         let ids = changed.map(\.id)
@@ -197,6 +202,20 @@ final class LocalStore {
         photoStore.removeAll(for: submission.id)
         if let path = submission.recordingPath { try? FileManager.default.removeItem(atPath: path); submission.recordingPath = nil; try? save() }
         return ids
+    }
+
+    /// Splices a food edit into the meal: every other food, the date and earlier notes stay as logged.
+    static func replacingFood(at index: Int, in original: ProposedLog, with revision: ProposedLog) throws -> ProposedLog {
+        guard original.foods.indices.contains(index), !revision.foods.isEmpty,
+              original.foods.count - 1 + revision.foods.count <= 40 else { throw DiaryError.staleCorrection }
+        var revised = original
+        revised.foods.replaceSubrange(index...index, with: revision.foods)
+        let title = revision.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !title.isEmpty { revised.title = String(title.prefix(200)) }
+        for note in revision.assumptions where !revised.assumptions.contains(note) { revised.assumptions.append(note) }
+        revised.assumptions = Array(revised.assumptions.suffix(20))
+        try revised.validate()
+        return revised
     }
 
     private func prepareBatchEdits(_ result: InterpretResult, submission: PendingSubmission) throws -> [(MealLog, ProposedLog?)] {

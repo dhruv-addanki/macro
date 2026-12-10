@@ -40,7 +40,7 @@ struct VoiceLogSheet: View {
                             .font(MacroTypography.text(14, weight: .medium)).foregroundStyle(MacroTheme.muted)
                     }
                     if let target = logging.draft?.targetID.flatMap(store.log) {
-                        Text("Correcting \(target.title)").font(MacroTypography.text(14, weight: .medium))
+                        editingTarget(target)
                     }
                     contextActions
                     if !logging.photos.isEmpty { photoStrip }
@@ -89,12 +89,12 @@ struct VoiceLogSheet: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { sendControls }
             .background(MacroTheme.background.opacity(0.9))
             .foregroundStyle(MacroTheme.primary).font(MacroTypography.text(16)).tint(MacroTheme.accent)
-            .navigationTitle(logging.draft?.targetID == nil ? "Log meal" : "Correct meal")
+            .navigationTitle(sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(logging.draft?.targetID == nil ? "Log meal" : "Correct meal")
+                    Text(sheetTitle)
                         .font(MacroTypography.text(16, weight: .semibold))
                 }
                 ToolbarItem(placement: .cancellationAction) {
@@ -133,6 +133,27 @@ struct VoiceLogSheet: View {
                 }
             }
         }
+    }
+
+    private var sheetTitle: String {
+        guard let draft = logging.draft, draft.targetID != nil else { return "Log meal" }
+        return draft.targetFoodIndex == nil ? "Edit meal" : "Edit food"
+    }
+
+    /// Shows exactly what the request will change, so "make this a flat white" has an obvious "this".
+    private func editingTarget(_ meal: MealLog) -> some View {
+        let food = logging.draft?.targetFoodIndex.flatMap { meal.foods.indices.contains($0) ? meal.foods[$0] : nil }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(food == nil ? "Editing this meal" : "Editing this food").font(MacroTypography.text(12, relativeTo: .caption))
+                .foregroundStyle(MacroTheme.muted)
+            Text(food?.name ?? meal.title).font(MacroTypography.text(17, weight: .medium))
+            Text(food.map { "\($0.portion) · \($0.nutrition.calories.roundedText) kcal · in \(meal.title)" }
+                 ?? "\(meal.foods.count) \(meal.foods.count == 1 ? "food" : "foods") · \(meal.nutrition.calories.roundedText) kcal")
+                .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
+            Text("Say, type or photograph what to change. It replaces \(food == nil ? "this meal" : "just this food") in place.")
+                .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary).padding(.top, 4)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(14).macroPanel()
+            .accessibilityElement(children: .combine).accessibilityIdentifier("editingTarget")
     }
 
     private var contextActions: some View {

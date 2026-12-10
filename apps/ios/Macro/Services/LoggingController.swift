@@ -28,7 +28,7 @@ final class LoggingController {
     var sendHint: String? {
         if audio.isRecording { return "Stop recording to add your voice context." }
         if hasPendingRecording { return "Transcribe or discard the recording before sending." }
-        if !hasInput { return "Add a photo or describe your meal before sending." }
+        if !hasInput { return draft?.targetID == nil ? "Add a photo or describe your meal before sending." : "Describe the change or add a photo before sending." }
         if awaitingAnswer { return "Answer the question in your meal context before sending." }
         return nil
     }
@@ -39,7 +39,7 @@ final class LoggingController {
         self.ai = ai
     }
 
-    func begin(date: String, target: MealLog? = nil, record: Bool = false) {
+    func begin(date: String, target: MealLog? = nil, foodIndex: Int? = nil, record: Bool = false) {
         task?.cancel()
         operationID = UUID()
         busy = false
@@ -52,7 +52,7 @@ final class LoggingController {
         text = ""
         photos = []
         do {
-            draft = try store.beginSubmission(date: date, target: target)
+            draft = try store.beginSubmission(date: date, target: target, foodIndex: foodIndex)
             presented = true
             if record { startRecording() }
         } catch { errorMessage = error.localizedDescription }
@@ -245,13 +245,15 @@ final class LoggingController {
                     clarificationPrompt = nil
                     let target = draft.targetID.flatMap(store.log)
                     if let revision = draft.targetRevision, target?.revision != revision { throw DiaryError.staleCorrection }
+                    if let index = draft.targetFoodIndex, !(target?.foods.indices.contains(index) ?? false) { throw DiaryError.staleCorrection }
                     request = InterpretRequest(
                         requestID: UUID().uuidString, text: draft.text, selectedDate: draft.selectedDate,
                         captureDate: DiaryCalendar.key(draft.capturedAt, timeZone: TimeZone(identifier: draft.capturedTimeZone) ?? .current),
                         capturedAt: ISO8601DateFormatter().string(from: draft.capturedAt), timeZone: draft.capturedTimeZone,
                         target: target?.context, recentLogs: [], previousQuestion: nil, history: .initial,
                         images: images.isEmpty ? nil : images,
-                        editContext: useBatch ? DiaryEditContext(question: followUp) : nil
+                        editContext: useBatch ? DiaryEditContext(question: followUp) : nil,
+                        targetFoodIndex: draft.targetFoodIndex
                     )
                     draft.requestData = try JSONEncoder().encode(request)
                 }
@@ -343,6 +345,8 @@ final class LoggingController {
             return
         }
         draft.targetRevision = target.revision
+        // If the edited food is gone, edit the whole meal instead of guessing at another food.
+        if let index = draft.targetFoodIndex, !target.foods.indices.contains(index) { draft.targetFoodIndex = nil }
         invalidateRequest(draft)
         do { try store.save(); errorMessage = nil } catch { errorMessage = error.localizedDescription }
     }

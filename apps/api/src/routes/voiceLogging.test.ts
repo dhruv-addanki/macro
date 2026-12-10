@@ -166,4 +166,38 @@ describe("native voice proxy", () => {
     expect((await app.inject({ url: "/v1/status", headers })).statusCode).toBe(429);
     await app.close();
   });
+  it("scopes a food edit to the tapped food and rejects edits outside the meal", async () => {
+    const cortado = { ...food, name: "Cortado", portion: "4 fl oz", source: "estimated" as const };
+    const meal = { ...log, id: "57a88780-d43e-45e7-b10b-e70a412bb7ab", revision: 2, foods: [food, cortado] };
+    const flatWhite = { ...log, title: "Toast, pesto and flat white", foods: [{ ...cortado, name: "Flat white", portion: "6 fl oz" }] };
+    const update = { ...response, action: "update" as const, logs: [flatWhite], targetLogID: meal.id, expectedRevision: meal.revision };
+    const edit = { ...input, text: "Can you make this cortado a flat white?", target: meal, targetFoodIndex: 1, history: { phase: "initial", queries: [], matches: [] } };
+    const interpret = vi.fn(async (_request: VoiceInterpretRequest) => update);
+    const app = await buildVoiceServer({ env, ai: { interpret, transcribe: async () => "Hello" } });
+    try {
+      const send = (payload: unknown) => app.inject({ method: "POST", url: "/v1/meals/interpret", headers, payload: payload as object });
+      const ok = await send(edit);
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json()).toEqual(update);
+      expect(interpret.mock.calls[0]![0].targetFoodIndex).toBe(1);
+      expect((await send({ ...edit, requestID: "bb865375-11f1-4a35-867f-a4b62cff4aac", targetFoodIndex: 2 })).statusCode).toBe(422);
+      expect((await send({ ...edit, requestID: "bb865375-11f1-4a35-867f-a4b62cff4aac", target: null })).statusCode).toBe(422);
+      expect(interpret).toHaveBeenCalledTimes(1);
+    } finally { await app.close(); }
+    const parsed = { ...edit, target: { ...meal, foods: [food, cortado] } } as VoiceInterpretRequest;
+    expect(() => validateVoiceResult({ ...response, logs: [flatWhite] }, parsed)).toThrow();
+    const tooMany = { ...flatWhite, foods: Array.from({ length: 40 }, () => cortado) };
+    expect(() => validateVoiceResult({ ...update, logs: [tooMany] }, parsed)).toThrow("Too many foods");
+  });
+
+  it("tells the model which food is being edited", async () => {
+    const { foodEditInstructions } = await import("../modules/ai/prompts/voiceLogging.v1");
+    const cortado = { ...food, name: "Cortado", portion: "4 fl oz" };
+    const meal = { ...log, id: "57a88780-d43e-45e7-b10b-e70a412bb7ab", revision: 2, foods: [food, cortado] };
+    expect(foodEditInstructions({ ...input, target: meal })).toBe("");
+    const prompt = foodEditInstructions({ ...input, target: meal, targetFoodIndex: 1 });
+    expect(prompt).toContain("target.foods[1]");
+    expect(prompt).toContain("Cortado");
+    expect(prompt).toContain("ONLY the revised replacement");
+  });
 });

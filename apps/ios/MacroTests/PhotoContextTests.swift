@@ -283,6 +283,44 @@ import UIKit
         #expect(store.logs.count == 1)
     }
 
+    @Test func foodEditReplacesOnlyTheTappedFoodInPlace() async throws {
+        let store = try LocalStore(inMemory: true)
+        let food = { (name: String, calories: Double) in
+            FoodComponent(name: name, portion: "1 serving", nutrition: Nutrition(calories: calories, proteinG: 1, fatG: 1, carbsG: 1))
+        }
+        let breakfast = ProposedLog(date: "2026-11-29", title: "Toast and cortado", foods: [food("Toast", 120), food("Cortado", 60), food("Muffin", 300)], assumptions: ["Toast is white bread"])
+        try store.addManual(breakfast)
+        let original = try #require(store.logs.first)
+        let ai = FoodEditAI()
+        let logging = controller(store, ai)
+        logging.begin(date: original.dateKey, target: original, foodIndex: 1)
+        logging.text = "Can you actually make this cortado a flat white?"
+        logging.send()
+        try await finish(logging)
+        let request = try #require(await ai.requests.first)
+        #expect(request.targetFoodIndex == 1)
+        #expect(request.target?.id == original.id.uuidString)
+        #expect(store.logs.count == 1)
+        #expect(original.foods.map(\.name) == ["Toast", "Flat white", "Muffin"])
+        #expect(original.foods[0] == breakfast.foods[0] && original.foods[2] == breakfast.foods[2])
+        #expect(original.title == "Toast and flat white")
+        #expect(original.dateKey == "2026-11-29")
+        #expect(original.assumptions == ["Toast is white bread", "12 fl oz flat white with whole milk"])
+        #expect(store.undoAction?.label == "Food updated")
+        try store.undo()
+        #expect(store.logs.first?.foods.map(\.name) == ["Toast", "Cortado", "Muffin"])
+    }
+
+    @Test func foodEditRejectsAMissingFood() throws {
+        let store = try LocalStore(inMemory: true)
+        try store.addManual(PhotoContextAI.log("2026-11-29"))
+        let meal = try #require(store.logs.first)
+        #expect(throws: DiaryError.missingTarget) { _ = try store.beginSubmission(date: meal.dateKey, target: meal, foodIndex: 3) }
+        #expect(throws: DiaryError.staleCorrection) {
+            _ = try LocalStore.replacingFood(at: 1, in: meal.proposal, with: PhotoContextAI.log("2026-11-29"))
+        }
+    }
+
     @Test func missingPhotoCannotSilentlyFallBackToTextOnly() async throws {
         let store = try LocalStore(inMemory: true)
         let ai = PhotoContextAI()
@@ -401,4 +439,16 @@ private actor PhotoContextAI: MealAI {
         if transcriptionFailures > 0 { transcriptionFailures -= 1; throw AIError.message("Test transcription failure") }
         return "I ate two servings."
     }
+}
+
+private actor FoodEditAI: MealAI {
+    var requests: [InterpretRequest] = []
+    func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult {
+        requests.append(input)
+        guard let target = input.target, input.targetFoodIndex != nil else { throw AIError.message("Expected a food edit") }
+        let flatWhite = FoodComponent(name: "Flat white", portion: "12 fl oz", nutrition: Nutrition(calories: 170, proteinG: 9, fatG: 9, carbsG: 13))
+        let log = ProposedLog(date: target.date, title: "Toast and flat white", foods: [flatWhite], assumptions: ["12 fl oz flat white with whole milk"])
+        return InterpretResult(action: "update", logs: [log], targetLogID: target.id, expectedRevision: target.revision)
+    }
+    func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String { "Make it a flat white." }
 }
