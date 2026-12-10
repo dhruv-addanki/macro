@@ -350,8 +350,9 @@ final class LocalStore {
         struct ProfileBackup: Encodable {
             var age: Int; var heightCM: Double; var weightKG: Double
             var formulaSex: String; var activity: String; var goalType: String; var units: String
+            var macroMode: String; var proteinPercent: Int; var fatPercent: Int; var carbsPercent: Int
         }
-        let backup = Backup(meals: logs.map(snapshot), goals: goals.map { GoalBackup(effectiveFrom: $0.effectiveFrom, nutrition: $0.nutrition) }, profile: ProfileBackup(age: profile.age, heightCM: profile.heightCM, weightKG: profile.weightKG, formulaSex: profile.formulaSex, activity: profile.activity, goalType: profile.goalType, units: profile.units))
+        let backup = Backup(meals: logs.map(snapshot), goals: goals.map { GoalBackup(effectiveFrom: $0.effectiveFrom, nutrition: $0.nutrition) }, profile: ProfileBackup(age: profile.age, heightCM: profile.heightCM, weightKG: profile.weightKG, formulaSex: profile.formulaSex, activity: profile.activity, goalType: profile.goalType, units: profile.units, macroMode: profile.macroMode, proteinPercent: profile.proteinPercent, fatPercent: profile.fatPercent, carbsPercent: profile.carbsPercent))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601

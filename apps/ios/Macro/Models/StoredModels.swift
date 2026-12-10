@@ -61,6 +61,11 @@ final class UserProfile {
     var activity: String
     var goalType: String
     var units: String
+    /// "auto" derives the macro split from weight, activity and goal; "manual" uses the saved percents.
+    var macroMode: String = "auto"
+    var proteinPercent: Int = 20
+    var fatPercent: Int = 25
+    var carbsPercent: Int = 55
 
     init() {
         id = "local"

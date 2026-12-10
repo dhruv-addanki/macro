@@ -106,6 +106,61 @@ struct DiaryTests {
         #expect(abs(proteinCapped.carbsG * 4 / 1200 - 0.45) < 0.0001)
     }
 
+    @Test func manualSplitUsesFourNineFourCaloriesPerGram() throws {
+        // 3000 kcal at 20% protein, 25% fat, 55% carbs.
+        let split = MacroSplit(protein: 20, fat: 25, carbs: 55)
+        #expect(split == .standard)
+        #expect(split.isComplete)
+        let goal = split.nutrition(calories: 3000)
+        #expect(goal.calories == 3000)
+        #expect(abs(goal.proteinG - 150) < 0.0001)      // 600 kcal / 4
+        #expect(abs(goal.fatG - 750.0 / 9) < 0.0001)    // 750 kcal / 9 = 83.3 g
+        #expect(abs(goal.carbsG - 412.5) < 0.0001)      // 1650 kcal / 4
+        #expect(abs(goal.proteinG * 4 + goal.fatG * 9 + goal.carbsG * 4 - 3000) < 0.0001)
+        // Same split follows a new calorie target.
+        #expect(abs(split.nutrition(calories: 2000).proteinG - 100) < 0.0001)
+    }
+
+    @Test func manualSplitMustTotalOneHundredPercent() {
+        #expect(!MacroSplit(protein: 20, fat: 25, carbs: 50).isComplete)
+        #expect(!MacroSplit(protein: 30, fat: 25, carbs: 55).isComplete)
+        #expect(!MacroSplit(protein: -5, fat: 50, carbs: 55).isComplete)
+        #expect(MacroSplit(protein: 0, fat: 0, carbs: 100).isComplete)
+        // An incomplete saved split falls back to the 20/25/55 default.
+        let profile = UserProfile()
+        #expect(!profile.usesManualSplit)
+        profile.manualSplit = MacroSplit(protein: 10, fat: 10, carbs: 10)
+        #expect(profile.manualSplit == .standard)
+        profile.manualSplit = MacroSplit(protein: 30, fat: 30, carbs: 40)
+        #expect(profile.manualSplit == MacroSplit(protein: 30, fat: 30, carbs: 40))
+    }
+
+    @Test func gramTargetsConvertBackToWholePercentSplit() throws {
+        let fromGrams = try #require(MacroSplit(of: Nutrition(calories: 3000, proteinG: 150, fatG: 83.3, carbsG: 412.5)))
+        #expect(fromGrams == .standard)
+        let auto = NutritionCalculator.macroTargets(calories: 3000, weightKG: 75, activity: .active)
+        let autoSplit = try #require(MacroSplit(of: auto))
+        #expect(autoSplit == MacroSplit(protein: 16, fat: 30, carbs: 54))
+        #expect(autoSplit.isComplete)
+        #expect(MacroSplit(of: Nutrition(calories: 100)) == nil)
+    }
+
+    @Test func autoSplitFollowsGoalAndManualSplitOverridesIt() throws {
+        let maintain = NutritionCalculator.macroTargets(calories: 2500, weightKG: 80, activity: .active, goalType: "maintain")
+        let lose = NutritionCalculator.macroTargets(calories: 2500, weightKG: 80, activity: .active, goalType: "lose")
+        #expect(abs(maintain.proteinG - 128) < 0.0001)  // 1.6 g/kg
+        #expect(abs(lose.proteinG - 160) < 0.0001)      // 2.0 g/kg while losing
+        #expect(abs(lose.proteinG * 4 + lose.fatG * 9 + lose.carbsG * 4 - 2500) < 0.0001)
+
+        let auto = try NutritionCalculator.goal(age: 29, heightCM: 178, weightKG: 82, sex: "male", activity: .lowActive, goalType: "maintain")
+        let manual = try NutritionCalculator.goal(age: 29, heightCM: 178, weightKG: 82, sex: "male", activity: .lowActive, goalType: "maintain", split: .standard)
+        #expect(manual.calories == auto.calories)
+        #expect(manual == MacroSplit.standard.nutrition(calories: auto.calories))
+        // An incomplete split is ignored rather than saving targets that miss the calorie goal.
+        let ignored = try NutritionCalculator.goal(age: 29, heightCM: 178, weightKG: 82, sex: "male", activity: .lowActive, goalType: "maintain", split: MacroSplit(protein: 50, fat: 50, carbs: 50))
+        #expect(ignored == auto)
+    }
+
     @Test func repeatedSubmissionCannotDuplicateMeals() throws {
         let store = try LocalStore(inMemory: true)
         let draft = try store.beginSubmission(date: "2026-10-22")

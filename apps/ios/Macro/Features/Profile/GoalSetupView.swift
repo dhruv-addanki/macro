@@ -14,8 +14,9 @@ struct GoalSetupView: View {
     private var imperial: Bool { store.profile.units == "imperial" }
     private var heightCM: Double { imperial ? height * 2.54 : height }
     private var weightKG: Double { imperial ? weight / 2.20462 : weight }
+    private var split: MacroSplit? { store.profile.usesManualSplit ? store.profile.manualSplit : nil }
     private var estimate: Nutrition? {
-        try? NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal)
+        try? NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal, split: split)
     }
 
     var body: some View {
@@ -41,6 +42,10 @@ struct GoalSetupView: View {
                             .accessibilityLabel("Estimated target")
                             .accessibilityValue("\(estimate.calories.roundedText) kcal/day")
                             .accessibilityIdentifier("estimatedCalorieGoal")
+                        LabeledContent("Macros", value: "\(estimate.proteinG.roundedText) g P · \(estimate.fatG.roundedText) g F · \(estimate.carbsG.roundedText) g C")
+                        Text(split.map { "Uses your manual split: \($0.protein)% protein, \($0.fat)% fat, \($0.carbs)% carbs." }
+                             ?? "Auto split: protein from your weight and goal, 30% fat, carbs for the rest.")
+                            .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
                     }
                     Button("Calculate & save", systemImage: "checkmark") { calculate() }
                         .buttonStyle(PrimaryActionStyle()).frame(maxWidth: .infinity)
@@ -68,7 +73,7 @@ struct GoalSetupView: View {
 
     private func calculate() {
         do {
-            let nutrition = try NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal)
+            let nutrition = try NutritionCalculator.goal(age: age, heightCM: heightCM, weightKG: weightKG, sex: sex, activity: activity, goalType: goal, split: split)
             store.profile.age = age; store.profile.heightCM = heightCM; store.profile.weightKG = weightKG
             store.profile.formulaSex = sex; store.profile.activity = activity.rawValue; store.profile.goalType = goal
             try store.setGoal(nutrition)

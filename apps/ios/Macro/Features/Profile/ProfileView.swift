@@ -182,20 +182,26 @@ private struct LanguageRegionView: View {
 }
 
 struct GoalEditor: View {
+    private enum SplitMode: String, CaseIterable {
+        case auto, manual
+        var title: String { self == .auto ? "Auto" : "Manual" }
+    }
+
     @Environment(LocalStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var calories: Double = 0
-    @State private var protein: Double = 0
-    @State private var fat: Double = 0
-    @State private var carbs: Double = 0
-    @State private var balanced = false
+    @State private var mode = SplitMode.auto
+    @State private var split = MacroSplit.standard
     @State private var date = Date()
     @State private var error: String?
 
-    private var suggested: Nutrition {
+    private func suggested(for calories: Double) -> Nutrition {
         NutritionCalculator.macroTargets(calories: calories, weightKG: store.profile.weightKG,
-            activity: NutritionCalculator.Activity(rawValue: store.profile.activity) ?? .inactive)
+            activity: NutritionCalculator.Activity(rawValue: store.profile.activity) ?? .inactive,
+            goalType: store.profile.goalType)
     }
+    private var target: Nutrition { mode == .auto ? suggested(for: calories) : split.nutrition(calories: calories) }
+    private var canSave: Bool { calories > 0 && (mode == .auto || split.isComplete) }
 
     var body: some View {
         NavigationStack {
@@ -203,18 +209,23 @@ struct GoalEditor: View {
                 Section("Daily target") {
                     number("Calories", value: $calories).accessibilityIdentifier("goalCalories")
                     DatePicker("Starts", selection: $date, displayedComponents: .date)
-                    Toggle("Calculate macros from calories", isOn: $balanced)
                 }.listRowBackground(MacroTheme.panel)
-                Section("Macro targets") {
-                    if balanced {
-                        LabeledContent("Protein", value: "\(suggested.proteinG.roundedText) g")
-                        LabeledContent("Fat", value: "\(suggested.fatG.roundedText) g")
-                        LabeledContent("Carbs", value: "\(suggested.carbsG.roundedText) g")
+                Section("Macro split") {
+                    Picker("Macro split", selection: $mode) {
+                        ForEach(SplitMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }.pickerStyle(.segmented).accessibilityIdentifier("macroSplitMode")
+                    if mode == .auto {
+                        let auto = suggested(for: calories)
+                        autoRow("Protein", grams: auto.proteinG, kcalPerGram: NutritionCalculator.proteinKcalPerGram)
+                        autoRow("Fat", grams: auto.fatG, kcalPerGram: NutritionCalculator.fatKcalPerGram)
+                        autoRow("Carbs", grams: auto.carbsG, kcalPerGram: NutritionCalculator.carbsKcalPerGram)
+                        Text("Protein is set from your weight, activity and \(store.profile.goalType) goal, fat is 30% of calories, and carbs fill the rest.")
+                            .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
                     } else {
-                        number("Protein (g)", value: $protein)
-                        number("Fat (g)", value: $fat)
-                        number("Carbs (g)", value: $carbs)
-                        LabeledContent("Macro energy", value: "\((protein * 4 + fat * 9 + carbs * 4).roundedText) kcal")
+                        splitRow("Protein", percent: $split.protein, kcalPerGram: NutritionCalculator.proteinKcalPerGram)
+                        splitRow("Fat", percent: $split.fat, kcalPerGram: NutritionCalculator.fatKcalPerGram)
+                        splitRow("Carbs", percent: $split.carbs, kcalPerGram: NutritionCalculator.carbsKcalPerGram)
+                        totalRow
                     }
                 }.listRowBackground(MacroTheme.panel)
                 if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
@@ -224,21 +235,102 @@ struct GoalEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", systemImage: "checkmark") {
-                        do {
-                            let value = balanced ? suggested : Nutrition(calories: calories, proteinG: protein, fatG: fat, carbsG: carbs)
-                            try store.setGoal(value, date: DiaryCalendar.key(date))
-                            dismiss()
-                        } catch { self.error = error.localizedDescription }
-                    }.accessibilityIdentifier("saveGoals")
+                    Button("Save", systemImage: "checkmark") { save() }
+                        .disabled(!canSave)
+                        .accessibilityIdentifier("saveGoals")
                 }
             }
-            .onAppear {
-                if let goal = store.goal(on: DiaryCalendar.key(Date())) {
-                    calories = goal.calories; protein = goal.proteinG; fat = goal.fatG; carbs = goal.carbsG
-                } else { balanced = true }
-            }
+            .onAppear(perform: load)
         }.preferredColorScheme(.dark).tint(MacroTheme.accent)
+    }
+
+    private func load() {
+        split = store.profile.manualSplit
+        guard let goal = store.goal(on: DiaryCalendar.key(Date()))?.nutrition else {
+            mode = store.profile.usesManualSplit ? .manual : .auto
+            return
+        }
+        calories = goal.calories
+        if store.profile.usesManualSplit {
+            mode = .manual
+        } else {
+            // Targets typed in as grams before split modes existed open as their manual split,
+            // so saving never silently replaces them with the automatic numbers.
+            let auto = suggested(for: goal.calories)
+            let matchesAuto = abs(auto.proteinG - goal.proteinG) < 0.5 && abs(auto.fatG - goal.fatG) < 0.5 && abs(auto.carbsG - goal.carbsG) < 0.5
+            if !matchesAuto, let current = MacroSplit(of: goal) {
+                mode = .manual
+                split = current
+            }
+        }
+    }
+
+    private func save() {
+        guard canSave else { return }
+        do {
+            let value = target
+            store.profile.macroMode = mode.rawValue
+            if mode == .manual { store.profile.manualSplit = split }
+            try store.setGoal(value, date: DiaryCalendar.key(date))
+            dismiss()
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func autoRow(_ name: String, grams: Double, kcalPerGram: Double) -> some View {
+        LabeledContent(name) {
+            Text("\(percent(grams: grams, kcalPerGram: kcalPerGram))% · \(grams.roundedText) g")
+                .font(MacroTypography.mono(15, weight: .medium))
+        }.accessibilityIdentifier("auto\(name)")
+    }
+
+    private func percent(grams: Double, kcalPerGram: Double) -> String {
+        calories > 0 ? (grams * kcalPerGram / calories * 100).roundedText : "0"
+    }
+
+    private func splitRow(_ name: String, percent: Binding<Int>, kcalPerGram: Double) -> some View {
+        let grams = calories > 0 ? calories * Double(percent.wrappedValue) / 100 / kcalPerGram : 0
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text(name).font(MacroTypography.text(16, weight: .medium))
+                Spacer()
+                DecimalInput(title: "\(name) percent", value: Binding(
+                    get: { Double(percent.wrappedValue) },
+                    set: { percent.wrappedValue = Int(max(0, min(100, $0.rounded()))) }
+                )).frame(width: 48).accessibilityIdentifier("split\(name)Percent")
+                Text("%").foregroundStyle(MacroTheme.muted)
+                // Typing grams converts back to the nearest whole percent of today's calories.
+                DecimalInput(title: "\(name) grams", value: Binding(
+                    get: { grams.rounded() },
+                    set: { value in
+                        guard calories > 0, value >= 0 else { return }
+                        percent.wrappedValue = Int(min(100, (value * kcalPerGram / calories * 100).rounded()))
+                    }
+                )).frame(width: 64).accessibilityIdentifier("split\(name)Grams")
+                Text("g").foregroundStyle(MacroTheme.muted)
+            }
+            Slider(value: Binding(
+                get: { Double(percent.wrappedValue) },
+                set: { percent.wrappedValue = Int($0.rounded()) }
+            ), in: 0...100, step: 1) { Text("\(name) percent") }
+                .accessibilityIdentifier("split\(name)Slider")
+        }.padding(.vertical, 4)
+    }
+
+    private var totalRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Total").font(MacroTypography.text(16, weight: .medium))
+                Spacer()
+                Label("\(split.total)%", systemImage: split.total == 100 ? "checkmark.circle.fill" : "exclamationmark.circle")
+                    .font(MacroTypography.mono(16, weight: .medium))
+                    .foregroundStyle(split.total == 100 ? MacroTheme.accent : .orange)
+                    .accessibilityIdentifier("splitTotal")
+            }
+            if split.total != 100 {
+                Text(split.total < 100 ? "Add \(100 - split.total)% more to save." : "Remove \(split.total - 100)% to save.")
+                    .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.secondary)
+            }
+        }
     }
 
     private func number(_ title: String, value: Binding<Double>) -> some View {
