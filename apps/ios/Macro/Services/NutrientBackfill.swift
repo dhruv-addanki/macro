@@ -53,7 +53,7 @@ struct BackfillTarget: Equatable, Sendable {
 /// Calories, macros and everything else about a food stay exactly as logged.
 @MainActor @Observable
 final class NutrientBackfill {
-    static let batchSize = 10
+    nonisolated static let batchSize = 10
 
     enum State: Equatable { case idle, running, finished, failed(String) }
 
