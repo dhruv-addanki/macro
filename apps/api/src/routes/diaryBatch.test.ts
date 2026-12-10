@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseDiaryBatchRequest, validateDiaryBatch, type DiaryBatchRequest, type DiaryBatchResult } from "@macro/shared";
+import { UNKNOWN_NUTRIENTS, parseDiaryBatchRequest, validateDiaryBatch, type DiaryBatchRequest, type DiaryBatchResult } from "@macro/shared";
 import { buildVoiceServer } from "../aiServer";
 import { diaryBatchPrompt } from "../modules/ai/prompts/diaryBatch";
 
@@ -22,7 +22,7 @@ const empty: DiaryBatchResult = { schemaVersion: 2, action: "batch", logs: [], e
 const remove = { kind: "remove" as const, index: 0, portion: null, scale: null, nutrient: null, value: null, food: null };
 const edit = { mealID, revision: 3, deleteMeal: false, changes: [remove] };
 const food = { name: "Banana", portion: "1", ingredients: [], source: "estimated" as const,
-  nutrition: { calories: 105, proteinG: 1.3, fatG: 0.4, carbsG: 27, sugarG: null, fiberG: null, sodiumMg: null } };
+  nutrition: { ...UNKNOWN_NUTRIENTS, calories: 105, proteinG: 1.3, fatG: 0.4, carbsG: 27, sugarG: null, fiberG: null, sodiumMg: null } };
 const result: DiaryBatchResult = { ...empty, logs: [{ date: initial.selectedDate, title: "Banana", foods: [food], assumptions: [] }], edits: [edit] };
 
 describe("compound diary interpretation", () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { VoiceInterpretRequestSchema, validateVoiceResult, type VoiceInterpretRequest } from "@macro/shared";
+import { UNKNOWN_NUTRIENTS, VoiceInterpretRequestSchema, validateVoiceResult, type VoiceInterpretRequest } from "@macro/shared";
 import { resolveFoodHistory } from "./foodHistory";
 
-const food = { name: "Garlic bread", portion: "1 slice", nutrition: { calories: 150, proteinG: 3, fatG: 7, carbsG: 18, sugarG: null, fiberG: 1, sodiumMg: 220 }, ingredients: ["bread", "garlic butter"], source: "user_reported" as const };
+const food = { name: "Garlic bread", portion: "1 slice", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 150, proteinG: 3, fatG: 7, carbsG: 18, sugarG: null, fiberG: 1, sodiumMg: 220 }, ingredients: ["bread", "garlic butter"], source: "user_reported" as const };
 const match = { id: "meal-revision-food", date: "2026-01-01", food };
 const initial: VoiceInterpretRequest = { requestID: "e069b60a-1d77-4833-9215-901ee957e88c", text: "Two slices of the same garlic bread we logged before, and a banana", selectedDate: "2026-10-23", captureDate: "2026-10-23", capturedAt: "2026-10-23T12:00:00Z", timeZone: "America/New_York", target: null, recentLogs: [], previousQuestion: null, history: { phase: "initial", queries: [], matches: [] } };
 const resolved: VoiceInterpretRequest = { ...initial, history: { phase: "resolved", queries: ["garlic bread"], matches: [match] } };
@@ -33,7 +33,7 @@ describe("explicit local food history", () => {
   it("scales stored nutrition exactly, preserves unknowns, and estimates unrelated foods separately", () => {
     const before = structuredClone(resolved);
     const output = resolveFoodHistory(result(), resolved);
-    expect(output.logs[0]?.foods[0]?.nutrition).toEqual({ calories: 300, proteinG: 6, fatG: 14, carbsG: 36, sugarG: null, fiberG: 2, sodiumMg: 440 });
+    expect(output.logs[0]?.foods[0]?.nutrition).toEqual({ ...UNKNOWN_NUTRIENTS, calories: 300, proteinG: 6, fatG: 14, carbsG: 36, sugarG: null, fiberG: 2, sodiumMg: 440 });
     expect(output.logs[0]?.foods[0]?.source).toBe("history");
     expect(output.logs[0]?.foods[0]).not.toHaveProperty("reuse");
     expect(output.logs[0]?.foods[1]?.nutrition.calories).toBe(105);

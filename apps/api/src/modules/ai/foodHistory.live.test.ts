@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { type VoiceInterpretRequest } from "@macro/shared";
+import { UNKNOWN_NUTRIENTS, type VoiceInterpretRequest } from "@macro/shared";
 import { readVoiceEnv } from "../../lib/voiceEnv";
 import { createVoiceAI } from "./voiceLogging";
 
@@ -28,7 +28,7 @@ describe.runIf(process.env.MACRO_TEST_LIVE_HISTORY === "1")("live explicit food 
     const lookup = await ai.interpret(input);
     expect(lookup.action).toBe("lookup_history");
     expect(lookup.historyQueries?.join(" ").toLowerCase()).toContain("garlic");
-    const food = { name: "Costco garlic bread", portion: "1 slice", nutrition: { calories: 165, proteinG: 4, fatG: 8, carbsG: 20, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: ["garlic butter", "bread"], source: "user_reported" as const };
+    const food = { name: "Costco garlic bread", portion: "1 slice", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 165, proteinG: 4, fatG: 8, carbsG: 20, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: ["garlic butter", "bread"], source: "user_reported" as const };
     const result = await ai.interpret({ ...input, requestID: randomUUID(), history: { phase: "resolved", queries: lookup.historyQueries!, matches: [
       { id: "new-costco", date: "2026-10-20", food },
       { id: "old-costco", date: "2026-01-01", food: { ...food, nutrition: { ...food.nutrition, calories: 150 } } },
@@ -54,8 +54,8 @@ describe.runIf(process.env.MACRO_TEST_LIVE_HISTORY === "1")("live explicit food 
 
   it("preserves historical foods when correcting another food without a new lookup", async () => {
     const input = request("Actually I ate two bananas.");
-    const garlic = { name: "Costco garlic bread", portion: "1 slice", nutrition: { calories: 165, proteinG: 4, fatG: 8, carbsG: 20, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: ["bread", "garlic butter"], source: "history" as const };
-    const banana = { name: "Banana", portion: "1 medium banana", nutrition: { calories: 105, proteinG: 1, fatG: 0, carbsG: 27, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: [], source: "estimated" as const };
+    const garlic = { name: "Costco garlic bread", portion: "1 slice", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 165, proteinG: 4, fatG: 8, carbsG: 20, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: ["bread", "garlic butter"], source: "history" as const };
+    const banana = { name: "Banana", portion: "1 medium banana", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 105, proteinG: 1, fatG: 0, carbsG: 27, sugarG: null, fiberG: null, sodiumMg: null }, ingredients: [], source: "estimated" as const };
     const target = { id: randomUUID(), revision: 2, date: input.selectedDate, title: "Garlic bread and banana", foods: [garlic, banana], assumptions: [] };
     const result = await ai.interpret({ ...input, target });
     expect(result.action).toBe("update");

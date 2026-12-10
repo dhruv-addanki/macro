@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_MEAL_PHOTO_BYTES, MAX_MEAL_REQUEST_BYTES, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
+import { UNKNOWN_NUTRIENTS, MAX_MEAL_PHOTO_BYTES, MAX_MEAL_REQUEST_BYTES, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
 import { buildVoiceServer } from "../aiServer";
 
 const env = { key: "", token: "test-token-long-enough-for-local-only", host: "127.0.0.1", port: 4001, model: "gpt-6-luna", transcriptionModel: "gpt-transcribe", effort: "xhigh" as const, production: false, clientHashes: {}, dailyLimit: 60, usageFile: undefined };
 const headers = { authorization: `Bearer ${env.token}` };
 const image = { mimeType: "image/png" as const, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=" };
 const input: VoiceInterpretRequest = { requestID: "e069b60a-1d77-4833-9215-901ee957e88c", text: "", images: [image], selectedDate: "2026-11-29", captureDate: "2026-11-29", capturedAt: "2026-11-29T19:00:00Z", timeZone: "America/New_York", target: null, recentLogs: [], previousQuestion: null, history: { phase: "initial", queries: [], matches: [] } };
-const response: VoiceInterpretResult = { schemaVersion: 1, action: "create", targetLogID: null, expectedRevision: null, question: null, logs: [{ date: input.selectedDate, title: "Yogurt", assumptions: ["One labeled serving"], foods: [{ name: "Yogurt", portion: "170 g", ingredients: [], source: "user_reported", nutrition: { calories: 100, proteinG: 17, fatG: 0, carbsG: 8, sugarG: null, fiberG: null, sodiumMg: null } }] }] };
+const response: VoiceInterpretResult = { schemaVersion: 1, action: "create", targetLogID: null, expectedRevision: null, question: null, logs: [{ date: input.selectedDate, title: "Yogurt", assumptions: ["One labeled serving"], foods: [{ name: "Yogurt", portion: "170 g", ingredients: [], source: "user_reported", nutrition: { ...UNKNOWN_NUTRIENTS, calories: 100, proteinG: 17, fatG: 0, carbsG: 8, sugarG: null, fiberG: null, sodiumMg: null } }] }] };
 
 describe("photo and voice context", () => {
   it.each(["", "Two servings of the yogurt in the photo"])("accepts photos with optional voice/text (%s)", async (text) => {
