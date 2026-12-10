@@ -260,7 +260,6 @@ final class MacroUITests: XCTestCase {
         app.launch()
         let cards = app.buttons.matching(identifier: "mealCard")
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
-        let before = cards.count
         cards.firstMatch.tap()
         XCTAssertEqual(cards.firstMatch.value as? String, "Expanded")
 
@@ -288,17 +287,24 @@ final class MacroUITests: XCTestCase {
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(app.buttons["saveManualMeal"].waitForNonExistence(timeout: 5))
 
-        // Delete asks first, then removes the meal.
-        let delete = app.buttons["deleteMeal"].firstMatch
+        // Delete asks first, then removes the meal. Use the last meal of the day: its
+        // confirmation used to have nowhere to show, so the trash button did nothing.
+        app.buttons["toggleMealDetails"].tap()
+        for _ in 0..<6 { app.swipeUp() }
+        let last = app.buttons.matching(NSPredicate(format: "identifier == 'mealCard' AND label BEGINSWITH 'Paneer'")).firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        let deletes = app.buttons.matching(identifier: "deleteMeal")
+        let delete = deletes.element(boundBy: deletes.count - 1)
         reveal(delete, in: app)
         delete.tap()
         let confirm = app.buttons["Delete meal"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete did not ask to confirm")
+        XCTAssertTrue(confirm.isHittable)
         attach(app, "Delete meal confirmation")
         confirm.tap()
-        let removed = NSPredicate(format: "count == %d", before - 1)
-        expectation(for: removed, evaluatedWith: cards)
-        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Meal deleted"].waitForExistence(timeout: 5) || app.buttons["undoChange"].waitForExistence(timeout: 1))
+        XCTAssertTrue(last.waitForNonExistence(timeout: 5))
+        attach(app, "After deleting the last meal")
     }
 
     func testNutrientScreens() throws {

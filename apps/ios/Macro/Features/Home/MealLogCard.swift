@@ -97,9 +97,6 @@ struct MealLogCard: View {
         }
         .padding(20)
         .macroGlass(radius: 24)
-        .confirmationDialog("Delete this meal?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete meal", role: .destructive, action: delete)
-        }
     }
 
     /// One line per nutrient group with the estimated amounts in this meal.
@@ -138,6 +135,11 @@ struct MealLogCard: View {
         Button { confirmDelete = true } label: {
             Image(systemName: "trash").frame(width: 44, height: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("Delete").accessibilityIdentifier("deleteMeal")
+        // Anchored to the trash button itself. On the whole card, iOS anchored the popover
+        // below the card, so for the last meal it had nowhere to show and nothing happened.
+        .confirmationDialog("Delete this meal?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete meal", role: .destructive, action: delete)
+        }
     }
 }
 
