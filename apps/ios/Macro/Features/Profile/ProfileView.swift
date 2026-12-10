@@ -11,6 +11,7 @@ struct ProfileView: View {
     @State private var connection = false
     @State private var privacy = false
     @State private var language = false
+    @State private var fillNutrients = false
     @State private var error: String?
 
     private var goal: Nutrition? { store.goal(on: DiaryCalendar.key(Date()))?.nutrition }
@@ -74,6 +75,14 @@ struct ProfileView: View {
                             Image("SettingsChevron").foregroundStyle(MacroTheme.muted)
                         }.font(MacroTypography.text(14)).padding(.vertical, 10).contentShape(Rectangle())
                     }.accessibilityIdentifier("apiConnection")
+                    Button { fillNutrients = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "leaf").font(.system(size: 14)).frame(width: 16)
+                            Text("Fill in past nutrients")
+                            Spacer()
+                            Image("SettingsChevron").foregroundStyle(MacroTheme.muted)
+                        }.font(MacroTypography.text(14)).padding(.vertical, 10).contentShape(Rectangle())
+                    }.accessibilityIdentifier("fillPastNutrients")
                 }.buttonStyle(.plain).listRowBackground(MacroTheme.panel).listRowSeparatorTint(MacroTheme.separator)
                 if let error { Section { ErrorLabel(message: error) }.listRowBackground(MacroTheme.panel) }
             }
@@ -85,6 +94,7 @@ struct ProfileView: View {
             .sheet(isPresented: $connection) { ConnectionSettingsView() }
             .sheet(isPresented: $privacy) { PrivacyView() }
             .sheet(isPresented: $language) { LanguageRegionView() }
+            .sheet(isPresented: $fillNutrients) { NutrientBackfillView() }
         }
     }
 
@@ -233,6 +243,54 @@ struct GoalEditor: View {
 
     private func number(_ title: String, value: Binding<Double>) -> some View {
         HStack { Text(title); Spacer(); DecimalInput(title: title, value: value).frame(width: 120) }
+    }
+}
+
+/// Runs the one-time fill of nutrients for foods logged before they were tracked.
+private struct NutrientBackfillView: View {
+    @Environment(NutrientBackfill.self) private var backfill
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("Foods you logged before nutrients were tracked only have calories and macros. This estimates their sugar, fiber, fats, vitamins, minerals and the rest from each food's name and portion. Calories and macros stay exactly as logged.")
+                        .font(MacroTypography.text(14)).foregroundStyle(MacroTheme.secondary)
+                }.listRowBackground(MacroTheme.panel)
+                Section {
+                    switch backfill.state {
+                    case .running:
+                        ProgressView(value: Double(backfill.processed), total: Double(max(backfill.total, 1))) {
+                            Text("Filling in \(backfill.processed) of \(backfill.total) foods")
+                        } currentValueLabel: { Text("Keep Macro open until this finishes.") }
+                        Button("Pause", systemImage: "pause") { backfill.stop() }
+                    case .finished:
+                        LabeledContent("Foods updated", value: "\(backfill.filled)")
+                        if backfill.remaining > 0 {
+                            Text("\(backfill.remaining) foods could not be estimated, for example an imported day total with no foods named.")
+                                .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
+                        }
+                    case .idle, .failed:
+                        LabeledContent("Foods missing nutrients", value: "\(backfill.remaining)")
+                        if backfill.remaining > 0 {
+                            Button(backfill.processed > 0 ? "Continue" : "Fill in nutrients", systemImage: "leaf") { backfill.start() }
+                                .accessibilityIdentifier("startNutrientBackfill")
+                        }
+                    }
+                }.listRowBackground(MacroTheme.panel)
+                if case .failed(let message) = backfill.state {
+                    Section {
+                        ErrorLabel(message: message)
+                        Text("Foods already filled in are saved. Continuing picks up with the rest.")
+                            .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
+                    }.listRowBackground(MacroTheme.panel)
+                }
+            }
+            .macroForm()
+            .navigationTitle("Past nutrients").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }.preferredColorScheme(.dark).tint(MacroTheme.accent)
     }
 }
 

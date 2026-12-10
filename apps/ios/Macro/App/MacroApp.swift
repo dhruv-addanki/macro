@@ -6,6 +6,7 @@ struct MacroApp: App {
     @State private var store: LocalStore?
     @State private var configuration = AppConfiguration()
     @State private var logging: LoggingController?
+    @State private var backfill: NutrientBackfill?
     @State private var startupError: String?
 
     init() {
@@ -20,11 +21,12 @@ struct MacroApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let store, let logging {
+                if let store, let logging, let backfill {
                     AppRootView()
                         .environment(store)
                         .environment(configuration)
                         .environment(logging)
+                        .environment(backfill)
                 } else if let startupError {
                     VStack(spacing: 20) {
                         Image(systemName: "externaldrive.badge.exclamationmark").font(.largeTitle)
@@ -98,6 +100,7 @@ struct MacroApp: App {
             #endif
             self.store = store
             logging = LoggingController(store: store, configuration: configuration, ai: ai)
+            backfill = NutrientBackfill(store: store, configuration: configuration, ai: ai)
             #if DEBUG
             if RedesignFixtures.enabled && ProcessInfo.processInfo.arguments.contains("--redesign-voice") {
                 logging?.begin(date: DiaryCalendar.key(Date()), record: false)

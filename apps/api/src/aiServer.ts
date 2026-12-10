@@ -2,11 +2,14 @@ import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { MAX_MEAL_REQUEST_BYTES, VoiceInterpretRequestSchema, batchLookupQuestion, parseDiaryBatchRequest, validateDiaryBatch, validateVoiceResult } from "@macro/shared";
+import { MAX_MEAL_REQUEST_BYTES, NutrientBackfillRequestSchema, VoiceInterpretRequestSchema, batchLookupQuestion, parseDiaryBatchRequest, validateDiaryBatch, validateNutrientBackfill, validateVoiceResult } from "@macro/shared";
 import { z, ZodError } from "zod";
 import { readVoiceEnv, type VoiceEnv } from "./lib/voiceEnv";
 import { VoiceAccess } from "./lib/voiceAccess";
 import { createVoiceAI, type VoiceAI } from "./modules/ai/voiceLogging";
+
+// Daily AI calls the nutrient backfill leaves for normal meal logging.
+export const BACKFILL_LOGGING_RESERVE = 20;
 
 type Cached = { hash: string; expires: number; promise: Promise<unknown> };
 
@@ -32,7 +35,7 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
     else if (++window.requests > 30) return reply.code(429).header("Retry-After", "60").send({ error: "rate_limited", message: "Too many requests. Please wait a minute." });
   });
 
-  async function deduplicate(id: string, hash: string, work: () => Promise<unknown>) {
+  async function deduplicate(id: string, hash: string, work: () => Promise<unknown>, reserveForLogging = 0) {
     for (const [key, entry] of cache) if (entry.expires < Date.now()) cache.delete(key);
     const existing = cache.get(id);
     if (existing) {
@@ -40,7 +43,7 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
       return existing.promise;
     }
     if (active >= 3 || cache.size >= 100) throw Object.assign(new Error("The local proxy is busy. Try again shortly."), { statusCode: 429 });
-    access.reserveCall();
+    access.reserveCall(reserveForLogging);
     active++;
     const promise = Promise.resolve().then(work).catch((error) => { cache.delete(id); throw error; }).finally(() => { active--; });
     cache.set(id, { hash, expires: Date.now() + 10 * 60000, promise });
@@ -74,6 +77,17 @@ export async function buildVoiceServer(options: { env?: VoiceEnv; ai?: VoiceAI }
       if (!ai.interpretBatch) throw Object.assign(new Error("Diary editing is not configured."), { statusCode: 503 });
       return validateDiaryBatch(batchLookupQuestion(input) ?? await ai.interpretBatch(input), input);
     });
+  });
+
+  // Fills missing nutrients on foods logged before they were tracked. It never
+  // spends the last calls of the day, so filling history cannot block logging.
+  app.post("/v1/foods/nutrients", async (request) => {
+    const input = NutrientBackfillRequestSchema.parse(request.body);
+    const hash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+    return deduplicate(`${principals.get(request)}:nutrients:${input.requestID}`, hash, async () => {
+      if (!ai.fillNutrients) throw Object.assign(new Error("Nutrient backfill is not configured."), { statusCode: 503 });
+      return validateNutrientBackfill(await ai.fillNutrients(input), input);
+    }, BACKFILL_LOGGING_RESERVE);
   });
 
   app.post("/v1/audio/transcribe", async (request) => {

@@ -236,6 +236,53 @@ final class LocalStore {
         }
     }
 
+    /// Foods with no optional nutrients at all, newest meals first.
+    func foodsMissingNutrients() -> [BackfillTarget] {
+        logs.reversed().flatMap { log in
+            log.foods.enumerated().compactMap { index, food in
+                BackfillTarget.needsNutrients(food) ? BackfillTarget(mealID: log.id, index: index, mealTitle: log.title, food: food) : nil
+            }
+        }
+    }
+
+    /// Writes estimated nutrients into foods that do not know them yet. Calories, macros,
+    /// names and portions stay as logged, and a nutrient a food already knows is never
+    /// replaced. A food that changed since it was read is skipped. The revision is left
+    /// alone so an open correction or undo still applies. Returns how many foods changed.
+    @discardableResult
+    func fillNutrients(_ estimates: [(BackfillTarget, [OptionalNutrient: Double])]) throws -> Int {
+        var updated: [UUID: [FoodComponent]] = [:]
+        var changed = 0
+        for (target, values) in estimates {
+            guard let meal = log(target.mealID) else { continue }
+            var foods = updated[meal.id] ?? meal.foods
+            guard foods.indices.contains(target.index), foods[target.index] == target.food else { continue }
+            var nutrition = foods[target.index].nutrition
+            for (nutrient, value) in values where nutrition[nutrient] == nil && value.isFinite && value >= 0 && value <= 100_000 {
+                nutrition[nutrient] = value
+            }
+            guard nutrition != foods[target.index].nutrition else { continue }
+            foods[target.index].nutrition = nutrition
+            updated[meal.id] = foods
+            changed += 1
+        }
+        guard !updated.isEmpty else { return 0 }
+        do {
+            for (id, foods) in updated {
+                guard let meal = log(id) else { continue }
+                try ProposedLog(date: meal.dateKey, title: meal.title, foods: foods, assumptions: meal.assumptions).validate()
+                meal.foodsData = try JSONEncoder().encode(foods)
+            }
+            try context.save()
+        } catch {
+            context.rollback()
+            try? refresh()
+            throw error
+        }
+        try refresh()
+        return changed
+    }
+
     func addManual(_ proposed: ProposedLog) throws {
         try proposed.validate()
         let draft = try beginSubmission(date: proposed.date)

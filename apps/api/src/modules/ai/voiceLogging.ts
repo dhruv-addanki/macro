@@ -1,14 +1,16 @@
 import OpenAI from "openai";
-import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, validateDiaryBatch, voiceOutputJSONSchema,
-  type DiaryBatchRequest, type DiaryBatchResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
+import { DiaryBatchModelSchema, diaryBatchOutputJSONSchema, nutrientBackfillOutputJSONSchema, validateDiaryBatch, validateNutrientBackfill, voiceOutputJSONSchema,
+  type DiaryBatchRequest, type DiaryBatchResult, type NutrientBackfillRequest, type NutrientBackfillResult, type VoiceInterpretRequest, type VoiceInterpretResult } from "@macro/shared";
 import type { VoiceEnv } from "../../lib/voiceEnv";
 import { foodEditInstructions, voiceLoggingPrompt } from "./prompts/voiceLogging.v1";
 import { foodHistoryInstructions, resolveFoodHistory, resolveHistoricalLogs } from "./foodHistory";
 import { diaryBatchPrompt } from "./prompts/diaryBatch";
+import { nutrientBackfillPrompt } from "./prompts/nutrientBackfill";
 
 export interface VoiceAI {
   interpret(input: VoiceInterpretRequest): Promise<VoiceInterpretResult>;
   interpretBatch?(input: DiaryBatchRequest): Promise<DiaryBatchResult>;
+  fillNutrients?(input: NutrientBackfillRequest): Promise<NutrientBackfillResult>;
   transcribe(data: Buffer, filename: string, mime: string): Promise<string>;
 }
 
@@ -18,10 +20,10 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
     if (!client) throw Object.assign(new Error("Add OPENAI_API_KEY to apps/api/.env.voice and restart the proxy."), { statusCode: 503, code: "openai_not_configured" });
     return client;
   };
-  async function propose(input: VoiceInterpretRequest | DiaryBatchRequest, prompt: string, name: string, schema: Record<string, unknown>) {
-      const { images = [], ...context } = input;
+  async function propose(input: VoiceInterpretRequest | DiaryBatchRequest | NutrientBackfillRequest, prompt: string, name: string, schema: Record<string, unknown>, maxOutputTokens = 12000, effort = env.effort) {
+      const { images = [], ...context } = input as { images?: VoiceInterpretRequest["images"] };
       const response = await configured().responses.create({
-        model: env.model, reasoning: { effort: env.effort }, max_output_tokens: 12000,
+        model: env.model, reasoning: { effort }, max_output_tokens: maxOutputTokens,
         store: false,
         input: [
           { role: "system", content: prompt },
@@ -45,6 +47,12 @@ export function createVoiceAI(env: VoiceEnv): VoiceAI {
     async interpretBatch(input) {
       const result = DiaryBatchModelSchema.parse(await propose(input, diaryBatchPrompt(input), "meal_diary_batch", diaryBatchOutputJSONSchema));
       return validateDiaryBatch({ ...result, logs: resolveHistoricalLogs(result.logs, input) }, input);
+    },
+    async fillNutrients(input) {
+      // Ten foods of thirty nutrients each need more room than one meal. Low effort keeps
+      // each batch well inside the phone's request timeout; the macros are already fixed.
+      return validateNutrientBackfill(await propose(input, nutrientBackfillPrompt, "nutrient_backfill", nutrientBackfillOutputJSONSchema,
+        24000, env.effort === "none" ? "none" : "low"), input);
     },
     async transcribe(data, filename, mime) {
       const file = await OpenAI.toFile(data, filename, { type: mime });

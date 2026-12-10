@@ -17,9 +17,16 @@ protocol MealAI: Sendable {
     var supportsDiaryEdits: Bool { get }
     func interpret(_ input: InterpretRequest, configuration: ProxyConfiguration) async throws -> InterpretResult
     func transcribe(_ file: URL, id: UUID, configuration: ProxyConfiguration) async throws -> String
+    /// Optional nutrients for foods logged before they existed, one entry per food sent.
+    func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]]
 }
 
-extension MealAI { var supportsDiaryEdits: Bool { false } }
+extension MealAI {
+    var supportsDiaryEdits: Bool { false }
+    func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]] {
+        throw AIError.message("Filling in past nutrients is not available here.")
+    }
+}
 
 struct AIClient: MealAI {
     var supportsDiaryEdits: Bool { true }
@@ -84,6 +91,14 @@ struct AIClient: MealAI {
         request.httpBody = body
         struct Transcript: Decodable, Sendable { var text: String }
         return try await perform(request, as: Transcript.self).text
+    }
+
+    func fillNutrients(_ input: NutrientBackfillRequest, configuration: ProxyConfiguration) async throws -> [[OptionalNutrient: Double]] {
+        var request = request(path: "v1/foods/nutrients", configuration: configuration)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(input)
+        return try await perform(request, as: NutrientBackfillResponse.self).estimates
     }
 
     func status(configuration: ProxyConfiguration) async throws -> ProxyStatus {
