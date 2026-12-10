@@ -316,3 +316,138 @@ extension Double {
     var roundedText: String { formatted(.number.precision(.fractionLength(0))) }
     var nutrientText: String { formatted(.number.precision(.fractionLength(0...1))) }
 }
+
+enum NutrientGroup: String, CaseIterable, Sendable {
+    case carbs = "Carbs", fats = "Fats", minerals = "Minerals", vitamins = "Vitamins", other = "Other"
+    var nutrients: [OptionalNutrient] { OptionalNutrient.allCases.filter { $0.group == self } }
+}
+
+extension OptionalNutrient {
+    var name: String {
+        switch self {
+        case .sugarG: "Sugar"
+        case .addedSugarG: "Added sugar"
+        case .fiberG: "Fiber"
+        case .saturatedFatG: "Saturated fat"
+        case .transFatG: "Trans fat"
+        case .monounsaturatedFatG: "Monounsaturated fat"
+        case .polyunsaturatedFatG: "Polyunsaturated fat"
+        case .cholesterolMg: "Cholesterol"
+        case .sodiumMg: "Sodium"
+        case .potassiumMg: "Potassium"
+        case .calciumMg: "Calcium"
+        case .ironMg: "Iron"
+        case .magnesiumMg: "Magnesium"
+        case .phosphorusMg: "Phosphorus"
+        case .zincMg: "Zinc"
+        case .seleniumMcg: "Selenium"
+        case .vitaminAMcg: "Vitamin A"
+        case .vitaminCMg: "Vitamin C"
+        case .vitaminDMcg: "Vitamin D"
+        case .vitaminEMg: "Vitamin E"
+        case .vitaminKMcg: "Vitamin K"
+        case .thiaminMg: "Thiamin (B1)"
+        case .riboflavinMg: "Riboflavin (B2)"
+        case .niacinMg: "Niacin (B3)"
+        case .vitaminB6Mg: "Vitamin B6"
+        case .folateMcg: "Folate"
+        case .vitaminB12Mcg: "Vitamin B12"
+        case .cholineMg: "Choline"
+        case .caffeineMg: "Caffeine"
+        case .alcoholG: "Alcohol"
+        }
+    }
+
+    var unit: String {
+        if rawValue.hasSuffix("Mcg") { return "mcg" }
+        if rawValue.hasSuffix("Mg") { return "mg" }
+        return "g"
+    }
+
+    var group: NutrientGroup {
+        switch self {
+        case .sugarG, .addedSugarG, .fiberG: .carbs
+        case .saturatedFatG, .transFatG, .monounsaturatedFatG, .polyunsaturatedFatG, .cholesterolMg: .fats
+        case .sodiumMg, .potassiumMg, .calciumMg, .ironMg, .magnesiumMg, .phosphorusMg, .zincMg, .seleniumMcg: .minerals
+        case .vitaminAMcg, .vitaminCMg, .vitaminDMcg, .vitaminEMg, .vitaminKMcg, .thiaminMg, .riboflavinMg,
+             .niacinMg, .vitaminB6Mg, .folateMcg, .vitaminB12Mcg, .cholineMg: .vitamins
+        case .caffeineMg, .alcoholG: .other
+        }
+    }
+
+    /// FDA Daily Values for adults and children 4+ (21 CFR 101.9), in this nutrient's
+    /// unit. Caffeine uses FDA's 400 mg guidance for healthy adults. nil: no reference.
+    var dailyValue: Double? {
+        switch self {
+        case .addedSugarG: 50
+        case .fiberG: 28
+        case .saturatedFatG: 20
+        case .cholesterolMg: 300
+        case .sodiumMg: 2300
+        case .potassiumMg: 4700
+        case .calciumMg: 1300
+        case .ironMg: 18
+        case .magnesiumMg: 420
+        case .phosphorusMg: 1250
+        case .zincMg: 11
+        case .seleniumMcg: 55
+        case .vitaminAMcg: 900
+        case .vitaminCMg: 90
+        case .vitaminDMcg: 20
+        case .vitaminEMg: 15
+        case .vitaminKMcg: 120
+        case .thiaminMg: 1.2
+        case .riboflavinMg: 1.3
+        case .niacinMg: 16
+        case .vitaminB6Mg: 1.7
+        case .folateMcg: 400
+        case .vitaminB12Mcg: 2.4
+        case .cholineMg: 550
+        case .caffeineMg: 400
+        case .sugarG, .transFatG, .monounsaturatedFatG, .polyunsaturatedFatG, .alcoholG: nil
+        }
+    }
+
+    /// The Daily Value is a ceiling to stay under rather than a target to reach.
+    var isLimit: Bool { [.addedSugarG, .saturatedFatG, .cholesterolMg, .sodiumMg, .caffeineMg].contains(self) }
+
+    func amountText(_ value: Double) -> String {
+        value < 10 ? value.formatted(.number.precision(.fractionLength(0...1))) : value.roundedText
+    }
+}
+
+/// One nutrient summed over foods. Unlike `Nutrition.total`, this keeps the known
+/// part of a partial sum, so a day with an older meal still shows what is known.
+struct NutrientTally: Equatable, Sendable {
+    var amount: Double = 0
+    /// Foods (or, for an average, days) with no estimate for this nutrient.
+    var unknownCount = 0
+    var hasData = false
+
+    init(amount: Double = 0, unknownCount: Int = 0, hasData: Bool = false) {
+        self.amount = amount
+        self.unknownCount = unknownCount
+        self.hasData = hasData
+    }
+
+    init(_ nutrient: OptionalNutrient, in values: [Nutrition]) {
+        for value in values {
+            if let known = value[nutrient] { amount += known; hasData = true } else { unknownCount += 1 }
+        }
+    }
+
+    var isPartial: Bool { hasData && unknownCount > 0 }
+
+    func percentOfDailyValue(_ nutrient: OptionalNutrient) -> Double? {
+        guard hasData, let dailyValue = nutrient.dailyValue, dailyValue > 0 else { return nil }
+        return amount / dailyValue * 100
+    }
+
+    /// Mean over the days that have any data. unknownCount counts partial days.
+    static func average(_ days: [NutrientTally]) -> NutrientTally {
+        let known = days.filter(\.hasData)
+        guard !known.isEmpty else { return NutrientTally() }
+        return NutrientTally(amount: known.reduce(0) { $0 + $1.amount } / Double(known.count),
+                             unknownCount: known.filter(\.isPartial).count, hasData: true)
+    }
+}

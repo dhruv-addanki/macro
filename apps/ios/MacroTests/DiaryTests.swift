@@ -269,6 +269,29 @@ struct DiaryTests {
         #expect(roundTrip.vitaminCMg == 9)
     }
 
+    @Test func nutrientTallyKeepsTheKnownPartAndAveragesDaysWithData() {
+        let day = [Nutrition(calories: 100, other: [.fiberG: 6]), Nutrition(calories: 50, other: [.fiberG: 0]), Nutrition(calories: 20)]
+        let tally = NutrientTally(.fiberG, in: day)
+        #expect(tally.amount == 6)
+        #expect(tally.unknownCount == 1)
+        #expect(tally.isPartial)
+        #expect(tally.percentOfDailyValue(.fiberG) == 6.0 / 28 * 100)
+        #expect(!NutrientTally(.ironMg, in: day).hasData)
+        #expect(NutrientTally(.ironMg, in: day).percentOfDailyValue(.ironMg) == nil)
+        let average = NutrientTally.average([tally, NutrientTally(.fiberG, in: [Nutrition(other: [.fiberG: 20])]), NutrientTally(.fiberG, in: [Nutrition()])])
+        #expect(average.amount == 13)
+        #expect(average.unknownCount == 1)
+        #expect(!NutrientTally.average([]).hasData)
+    }
+
+    @Test func everyNutrientHasDisplayMetadata() {
+        #expect(Set(NutrientGroup.allCases.flatMap(\.nutrients)) == Set(OptionalNutrient.allCases))
+        #expect(OptionalNutrient.allCases.allSatisfy { !$0.name.isEmpty && ["g", "mg", "mcg"].contains($0.unit) })
+        #expect(OptionalNutrient.vitaminDMcg.unit == "mcg")
+        #expect(OptionalNutrient.sodiumMg.isLimit && OptionalNutrient.sodiumMg.dailyValue == 2300)
+        #expect(OptionalNutrient.ironMg.amountText(0.84) == 0.84.formatted(.number.precision(.fractionLength(0...1))))
+    }
+
     @Test func fullNutrientTotalsAreKnownOnlyWhenEveryFoodKnowsThem() {
         let total = Nutrition.total([
             Nutrition(calories: 100, other: [.potassiumMg: 300, .ironMg: 1]),

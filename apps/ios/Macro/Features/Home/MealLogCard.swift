@@ -71,9 +71,7 @@ struct MealLogCard: View {
                     }
                     DisclosureGroup("Nutrition & estimate details", isExpanded: $details) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Sugar: \(meal.nutrition.sugarG.map { "\($0.nutrientText) g" } ?? "Unknown")")
-                            Text("Fiber: \(meal.nutrition.fiberG.map { "\($0.nutrientText) g" } ?? "Unknown")")
-                            Text("Sodium: \(meal.nutrition.sodiumMg.map { "\($0.roundedText) mg" } ?? "Unknown")")
+                            ForEach(nutrientSummary, id: \.self) { line in Text(line) }
                             ForEach(Array(meal.assumptions.enumerated()), id: \.offset) { _, assumption in Text(assumption) }
                             ForEach(Array(meal.foods.enumerated()), id: \.offset) { _, food in Text("\(food.name): \(food.source.replacingOccurrences(of: "_", with: " "))") }
                             if !meal.transcript.isEmpty { Text(meal.transcript).italic() }
@@ -89,6 +87,21 @@ struct MealLogCard: View {
         .confirmationDialog("Delete this meal?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete meal", role: .destructive, action: delete)
         }
+    }
+
+    /// One line per nutrient group with the estimated amounts in this meal.
+    private var nutrientSummary: [String] {
+        let values = meal.foods.map(\.nutrition)
+        var lines = NutrientGroup.allCases.compactMap { group -> String? in
+            let parts = group.nutrients.compactMap { nutrient -> String? in
+                let tally = NutrientTally(nutrient, in: values)
+                guard tally.hasData else { return nil }
+                return "\(nutrient.name) \(tally.isPartial ? "≥ " : "")\(nutrient.amountText(tally.amount)) \(nutrient.unit)"
+            }
+            return parts.isEmpty ? nil : "\(group.rawValue): \(parts.joined(separator: " · "))"
+        }
+        if lines.isEmpty { lines = ["Nutrients beyond macros: not estimated"] }
+        return lines
     }
 
     private var actions: some View {
