@@ -14,6 +14,10 @@ struct HomeView: View {
     @State private var nutrientsPresented = false
 
     private var meals: [MealLog] { store.entries(on: selectedDate) }
+    private var dayProgress: Double? {
+        guard let goal = store.goal(on: selectedDate)?.nutrition, goal.calories > 0 else { return nil }
+        return store.totals(on: selectedDate).calories / goal.calories
+    }
     private var allExpanded: Bool { !meals.isEmpty && meals.allSatisfy { expandedMeals.contains($0.id) } }
 
     var body: some View {
@@ -25,7 +29,7 @@ struct HomeView: View {
                     DailySummaryView(total: store.totals(on: selectedDate), goal: store.goal(on: selectedDate)?.nutrition,
                                      date: selectedDate, setGoal: openProfile)
                     if !meals.isEmpty {
-                        NutrientsPanel(foods: meals.flatMap(\.foods)) { nutrientsPresented = true }.padding(.top, 14)
+                        NutrientsPanel(foods: meals.flatMap(\.foods), dayProgress: dayProgress) { nutrientsPresented = true }.padding(.top, 14)
                     }
                     if let error { ErrorLabel(message: error).padding(.top, 16) }
                     drafts

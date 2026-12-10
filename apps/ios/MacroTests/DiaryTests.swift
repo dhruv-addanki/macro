@@ -65,6 +65,21 @@ struct DiaryTests {
         #expect(store.goal(on: "2026-10-21") == nil)
     }
 
+    @Test func oneTargetCanCoverEveryPastDay() throws {
+        let store = try LocalStore(inMemory: true)
+        try store.setGoal(Nutrition(calories: 2200, proteinG: 138, fatG: 73, carbsG: 248), date: "2026-11-01")
+        try store.setGoal(Nutrition(calories: 2600, proteinG: 150, fatG: 80, carbsG: 300), date: "2026-11-20")
+        try store.setGoal(Nutrition(calories: 2800, proteinG: 160, fatG: 90, carbsG: 320), date: "2026-12-20")
+        let current = MacroSplit.standard.nutrition(calories: 3000)
+        try store.setGoalForAllDays(current, today: "2026-12-10")
+        #expect(store.goals.count == 1)
+        for day in ["2026-11-01", "2026-11-19", "2026-12-10", "2026-12-25"] {
+            #expect(store.goal(on: day)?.nutrition == current)
+        }
+        #expect(current.calories == 3000 && current.proteinG == 150)
+        #expect(throws: DiaryError.self) { try store.setGoalForAllDays(Nutrition(calories: 0)) }
+    }
+
     @Test func maintenanceMatchesOfficialCalculatorAcrossActivityLevels() throws {
         for (sex, age, height, weight, expected) in [
             ("female", 22, 165.0, 63.0, [2112.21, 2275.37, 2412.55, 2645.44]),
@@ -397,6 +412,20 @@ struct DiaryTests {
         #expect(average.amount == 13)
         #expect(average.unknownCount == 1)
         #expect(!NutrientTally.average([]).hasData)
+    }
+
+    @Test func nutritionNoteFlagsLimitsAndGapsFromDailyValues() {
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 500)]).tone == .unknown)
+        let junk = NutritionNote.summary(for: [Nutrition(calories: 900, other: [.addedSugarG: 70, .saturatedFatG: 25, .fiberG: 30])])
+        #expect(junk == NutritionNote(text: "Heavy on sugar and saturated fat", tone: .watch))
+        var vitamins: [OptionalNutrient: Double] = [.fiberG: 30, .vitaminCMg: 10, .vitaminDMcg: 1, .vitaminAMcg: 50, .folateMcg: 30]
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 2500, other: vitamins)]).text == "Missing key vitamins")
+        vitamins[.sodiumMg] = 3000
+        #expect(NutritionNote.summary(for: [Nutrition(calories: 2500, other: vitamins)]).text == "High in sodium, missing key vitamins")
+        // Early in the day the same amounts are on pace.
+        let breakfast = [Nutrition(calories: 600, other: [.fiberG: 5, .vitaminCMg: 20, .vitaminDMcg: 3, .vitaminAMcg: 150])]
+        #expect(NutritionNote.summary(for: breakfast, dayProgress: 0.2) == NutritionNote(text: "Looking balanced so far", tone: .good))
+        #expect(NutritionNote.summary(for: breakfast, dayProgress: 1).tone == .watch)
     }
 
     @Test func everyNutrientHasDisplayMetadata() {

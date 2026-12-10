@@ -1,55 +1,108 @@
 import SwiftUI
 
-/// Compact summary under the day's macros. Opens the full breakdown for the day.
+/// A thin card under the day's macros: one note on how the day's nutrients look.
+/// Tapping opens the full breakdown for the day.
 struct NutrientsPanel: View {
     var foods: [FoodComponent]
+    /// Share of the day's calorie target eaten so far, when there is a target.
+    var dayProgress: Double?
     var open: () -> Void
 
-    private static let highlights: [OptionalNutrient] = [.fiberG, .addedSugarG, .saturatedFatG, .sodiumMg]
-    private var values: [Nutrition] { foods.map(\.nutrition) }
-    private var hasAnyData: Bool { OptionalNutrient.allCases.contains { NutrientTally($0, in: values).hasData } }
-
-    /// Targets (not limits) furthest below their Daily Value, among those with estimates.
-    private var lowest: [(nutrient: OptionalNutrient, percent: Double)] {
-        let percents: [(nutrient: OptionalNutrient, percent: Double)] = OptionalNutrient.allCases.filter { !$0.isLimit }.compactMap { nutrient in
-            guard let percent = NutrientTally(nutrient, in: values).percentOfDailyValue(nutrient), percent < 50 else { return nil }
-            return (nutrient, percent)
-        }
-        return Array(percents.sorted { $0.percent < $1.percent }.prefix(3))
-    }
+    private var note: NutritionNote { .summary(for: foods.map(\.nutrition), dayProgress: dayProgress) }
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     SectionCaption(title: "Nutrients")
                     Spacer()
-                    HStack(spacing: 4) {
-                        Text("All nutrients").font(MacroTypography.text(12, relativeTo: .caption))
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                    }.foregroundStyle(MacroTheme.secondary)
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MacroTheme.secondary)
                 }
-                if hasAnyData {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], alignment: .leading, spacing: 14) {
-                        ForEach(Self.highlights, id: \.self) { nutrient in
-                            NutrientMeter(nutrient: nutrient, tally: NutrientTally(nutrient, in: values), compact: true)
-                        }
-                    }
-                    if !lowest.isEmpty {
-                        Text("Low so far: \(lowest.map { "\($0.nutrient.name) \(Int($0.percent.rounded()))%" }.joined(separator: " · "))")
-                            .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    Text("These meals were logged before nutrient tracking. New meals include fiber, vitamins, minerals and more.")
-                        .font(MacroTypography.text(12, relativeTo: .caption)).foregroundStyle(MacroTheme.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 10) {
+                    GlowDot(color: note.tone.color)
+                    Text(note.text).font(MacroTypography.text(14, weight: .medium, relativeTo: .subheadline))
+                        .foregroundStyle(MacroTheme.primary).frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }.padding(16).macroPanel().contentShape(Rectangle())
+            }.padding(.horizontal, 16).padding(.vertical, 14).macroPanel().contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Nutrients: \(note.text)")
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("openNutrients")
         .accessibilityHint("Shows every nutrient for this day")
+    }
+}
+
+/// A one-line read on a day's nutrients from %DV rules, with no AI call.
+/// Limits (added sugar, saturated fat, sodium, cholesterol, caffeine) count once they pass
+/// 100% of the Daily Value. Targets (vitamins, minerals, fiber) count as low under half
+/// of what the day should have by now, scaled by the share of calories eaten so far,
+/// so a light breakfast isn't called out for missing everything.
+struct NutritionNote: Equatable, Sendable {
+    enum Tone: Equatable, Sendable {
+        /// Nothing flagged: green.
+        case good
+        /// Something over a limit or low: amber.
+        case watch
+        /// No nutrient estimates: grey.
+        case unknown
+
+        var color: Color {
+            switch self {
+            case .good: MacroTheme.accent
+            case .watch: .orange
+            case .unknown: MacroTheme.muted
+            }
+        }
+    }
+
+    var text: String
+    var tone: Tone
+
+    static func summary(for values: [Nutrition], dayProgress: Double? = nil) -> NutritionNote {
+        func tally(_ nutrient: OptionalNutrient) -> NutrientTally { NutrientTally(nutrient, in: values) }
+        guard OptionalNutrient.allCases.contains(where: { tally($0).hasData }) else {
+            return NutritionNote(text: "Logged before nutrient tracking", tone: .unknown)
+        }
+        func over(_ nutrient: OptionalNutrient) -> Bool { (tally(nutrient).percentOfDailyValue(nutrient) ?? 0) > 100 }
+        let expected = 50 * min(1, max(0.25, dayProgress ?? 1))
+        /// nil when there is no estimate.
+        func low(_ nutrient: OptionalNutrient) -> Bool? { tally(nutrient).percentOfDailyValue(nutrient).map { $0 < expected } }
+        func mostlyLow(_ group: NutrientGroup) -> Bool {
+            let checks = group.nutrients.filter { !$0.isLimit }.compactMap(low)
+            return checks.count >= 3 && checks.filter { $0 }.count * 2 > checks.count
+        }
+
+        var issues: [String] = []
+        switch (over(.addedSugarG), over(.saturatedFatG)) {
+        case (true, true): issues.append("Heavy on sugar and saturated fat")
+        case (true, false): issues.append("Heavy on added sugar")
+        case (false, true): issues.append("Heavy on saturated fat")
+        case (false, false): break
+        }
+        if over(.sodiumMg) { issues.append("High in sodium") }
+        if mostlyLow(.vitamins) { issues.append("Missing key vitamins") }
+        if low(.fiberG) == true { issues.append("Low on fiber") }
+        if mostlyLow(.minerals) { issues.append("Low on minerals") }
+        if over(.cholesterolMg) { issues.append("High in cholesterol") }
+        if over(.caffeineMg) { issues.append("Lots of caffeine") }
+
+        guard let first = issues.first else {
+            return NutritionNote(text: (dayProgress ?? 1) >= 0.75 ? "Well balanced day" : "Looking balanced so far", tone: .good)
+        }
+        let text = issues.count > 1 ? "\(first), \(issues[1].prefix(1).lowercased())\(issues[1].dropFirst())" : first
+        return NutritionNote(text: text, tone: .watch)
+    }
+}
+
+private struct GlowDot: View {
+    var color: Color
+    var body: some View {
+        Circle().fill(color).frame(width: 8, height: 8)
+            .shadow(color: color.opacity(0.9), radius: 3)
+            .shadow(color: color.opacity(0.55), radius: 8)
+            .accessibilityHidden(true)
     }
 }
 
