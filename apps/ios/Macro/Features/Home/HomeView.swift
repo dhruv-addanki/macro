@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var manualPresented = false
     @State private var error: String?
     @State private var expandedMeals: Set<UUID> = []
+    @State private var nutrientsPresented = false
 
     private var meals: [MealLog] { store.entries(on: selectedDate) }
     private var allExpanded: Bool { !meals.isEmpty && meals.allSatisfy { expandedMeals.contains($0.id) } }
@@ -23,6 +24,9 @@ struct HomeView: View {
                     dateNavigator.padding(.top, 10).padding(.bottom, 24)
                     DailySummaryView(total: store.totals(on: selectedDate), goal: store.goal(on: selectedDate)?.nutrition,
                                      date: selectedDate, setGoal: openProfile)
+                    if !meals.isEmpty {
+                        NutrientsPanel(foods: meals.flatMap(\.foods)) { nutrientsPresented = true }.padding(.top, 14)
+                    }
                     if let error { ErrorLabel(message: error).padding(.top, 16) }
                     drafts
                     if meals.isEmpty {
@@ -75,6 +79,9 @@ struct HomeView: View {
             }
             .sheet(item: $editMeal) { meal in ManualMealEditor(meal: meal, date: meal.dateKey) }
             .sheet(isPresented: $manualPresented) { ManualMealEditor(meal: nil, date: selectedDate) }
+            .sheet(isPresented: $nutrientsPresented) {
+                NutrientsDetailView(date: selectedDate).presentationDetents([.large]).presentationBackground(.ultraThinMaterial)
+            }
         }
     }
 

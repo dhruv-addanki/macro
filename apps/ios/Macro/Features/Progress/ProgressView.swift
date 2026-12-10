@@ -49,6 +49,7 @@ struct NutritionProgressView: View {
                     metric("Protein", category: "Macronutrient", key: \.proteinG, unit: "g", color: Color(red: 0.50, green: 0.98, blue: 0.78))
                     metric("Fat", category: "Lipids", key: \.fatG, unit: "g", color: Color(red: 0.41, green: 0.99, blue: 0.75))
                     metric("Carbs", category: "Carbohydrates", key: \.carbsG, unit: "g", color: Color(red: 0.44, green: 0.98, blue: 0.75))
+                    NutrientAveragesPanel(dayKeys: dayKeys)
                 }.padding(.horizontal, 20).padding(.bottom, 28)
             }
             .macroPage().toolbar(.hidden, for: .navigationBar)

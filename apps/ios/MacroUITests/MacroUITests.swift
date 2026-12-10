@@ -224,6 +224,43 @@ final class MacroUITests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
+    func testNutrientScreens() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--redesign-fixtures"]
+        app.launch()
+        let panel = app.buttons["openNutrients"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 15))
+        reveal(panel, in: app)
+        attach(app, "Nutrients panel on Home")
+        panel.tap()
+        let sodium = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sodium")).firstMatch
+        XCTAssertTrue(sodium.waitForExistence(timeout: 5))
+        attach(app, "Nutrients breakdown")
+        reveal(sodium, in: app)
+        sodium.tap()
+        XCTAssertTrue(app.staticTexts["Paneer, rice and dal"].waitForExistence(timeout: 5))
+        attach(app, "Sodium food sources")
+        app.swipeUp()
+        attach(app, "Nutrients breakdown vitamins")
+        app.buttons["Done"].tap()
+
+        XCTAssertTrue(app.buttons["toggleMealDetails"].waitForExistence(timeout: 5))
+        app.buttons["toggleMealDetails"].tap()
+        let details = app.buttons["Nutrition & estimate details"].firstMatch
+        reveal(details, in: app)
+        details.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Minerals:")).firstMatch.waitForExistence(timeout: 5))
+        attach(app, "Meal nutrient details")
+
+        app.buttons["tabProgress"].tap()
+        let averages = app.descendants(matching: .any)["nutrientAverages"].firstMatch
+        XCTAssertTrue(averages.waitForExistence(timeout: 5))
+        reveal(averages, in: app)
+        attach(app, "Progress nutrient averages")
+        app.swipeUp()
+        attach(app, "Progress nutrient averages, lower")
+    }
+
     func testRedesignVoicePresentation() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--redesign-fixtures", "--redesign-voice"]
