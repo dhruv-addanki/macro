@@ -375,9 +375,9 @@ final class MacroUITests: XCTestCase {
         target.tap()
         let calories = app.textFields["goalCalories"]
         XCTAssertTrue(calories.waitForExistence(timeout: 5))
-        let calculateMacros = app.switches["Calculate macros from calories"]
-        XCTAssertTrue(calculateMacros.exists)
-        calculateMacros.switches.firstMatch.tap()
+        let splitMode = app.segmentedControls["macroSplitMode"]
+        XCTAssertTrue(splitMode.exists)
+        XCTAssertTrue(splitMode.buttons["Auto"].isSelected)
         replace(calories, with: "3000")
         app.buttons["saveGoals"].tap()
         XCTAssertTrue(target.waitForExistence(timeout: 5))
@@ -385,6 +385,26 @@ final class MacroUITests: XCTestCase {
         XCTAssertTrue(app.buttons["targetProtein"].label.contains("119"))
         XCTAssertTrue(app.buttons["targetFat"].label.contains("100"))
         XCTAssertTrue(app.buttons["targetCarbs"].label.contains("406"))
+
+        // Manual split: 20/25/55 at 3000 kcal, and Save stays off until the split totals 100%.
+        target.tap()
+        XCTAssertTrue(splitMode.waitForExistence(timeout: 5))
+        splitMode.buttons["Manual"].tap()
+        let protein = app.textFields["splitProteinPercent"]
+        XCTAssertTrue(protein.waitForExistence(timeout: 5))
+        replace(protein, with: "30")
+        XCTAssertFalse(app.buttons["saveGoals"].isEnabled)
+        XCTAssertTrue(app.descendants(matching: .any)["splitTotal"].firstMatch.label.contains("110"))
+        replace(protein, with: "20")
+        replace(app.textFields["splitFatPercent"], with: "25")
+        replace(app.textFields["splitCarbsPercent"], with: "55")
+        XCTAssertTrue(app.buttons["saveGoals"].isEnabled)
+        app.buttons["saveGoals"].tap()
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["targetProtein"].label.contains("150"))
+        XCTAssertTrue(app.buttons["targetFat"].label.contains("83"))
+        let carbs = app.buttons["targetCarbs"].label
+        XCTAssertTrue(carbs.contains("412") || carbs.contains("413"), carbs)
     }
 
     func testManualMealEditDeleteAndGoalSave() throws {
