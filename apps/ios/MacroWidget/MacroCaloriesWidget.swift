@@ -7,6 +7,8 @@ private struct MacroWidgetEntry: TimelineEntry {
 }
 
 private struct MacroWidgetProvider: TimelineProvider {
+    static let fallbackRefresh: TimeInterval = 30 * 60
+
     func placeholder(in context: Context) -> MacroWidgetEntry {
         .init(date: .now, nutrition: .example)
     }
@@ -24,8 +26,10 @@ private struct MacroWidgetProvider: TimelineProvider {
         let midnight = WidgetNutritionSnapshot.nextDay(after: now, in: calendar)
         let snapshot = load()
         let entries = [now, midnight].map { MacroWidgetEntry(date: $0, nutrition: snapshot.nutrition(on: $0, in: calendar)) }
-        let followingMidnight = WidgetNutritionSnapshot.nextDay(after: midnight, in: calendar)
-        completion(Timeline(entries: entries, policy: .after(followingMidnight)))
+        // The app reloads this timeline after every diary change. Re-reading the shared totals
+        // every half hour is a fallback, so a dropped reload corrects itself without opening the app.
+        let fallback = min(now.addingTimeInterval(Self.fallbackRefresh), WidgetNutritionSnapshot.nextDay(after: midnight, in: calendar))
+        completion(Timeline(entries: entries, policy: .after(fallback)))
     }
 
     private func load() -> WidgetNutritionSnapshot {
