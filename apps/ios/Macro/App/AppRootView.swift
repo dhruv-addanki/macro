@@ -85,8 +85,9 @@ struct AppRootView: View {
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
+            // Reloads requested while the app is on screen don't count against the widget's budget.
+            if phase != .inactive { store.publishWidgetSnapshot(forceReload: true) }
             if phase == .active {
-                store.publishWidgetSnapshot()
                 let today = DiaryCalendar.key(Date())
                 if selectedDate == previousToday { selectedDate = today }
                 previousToday = today

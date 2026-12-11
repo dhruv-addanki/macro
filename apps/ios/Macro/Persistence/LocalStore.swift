@@ -84,7 +84,11 @@ final class LocalStore {
         publishWidgetSnapshot()
     }
 
-    func publishWidgetSnapshot(now: Date = .now) {
+    /// Writes today's and tomorrow's totals for the Home Screen widget and asks WidgetKit to redraw.
+    /// A diary change reloads only when the totals changed. `forceReload` (app opening or closing)
+    /// always reloads, so a reload that WidgetKit dropped or deferred, for example one requested
+    /// while a log finished in the background, can't leave the widget stale until the next change.
+    func publishWidgetSnapshot(now: Date = .now, forceReload: Bool = false) {
         guard let file = widgetSnapshotFile else { return }
         let calendar = WidgetNutritionSnapshot.calendar()
         let nextDay = WidgetNutritionSnapshot.nextDay(after: now, in: calendar)
@@ -97,7 +101,8 @@ final class LocalStore {
                                         carbsGoalG: goal?.carbsG, fatGoalG: goal?.fatG)
         }
         do {
-            if try WidgetNutritionSnapshot(days: days).writeIfChanged(to: file), file == WidgetNutritionSnapshot.containerFile() {
+            let changed = try WidgetNutritionSnapshot(days: days).writeIfChanged(to: file)
+            if changed || forceReload, file == WidgetNutritionSnapshot.containerFile() {
                 WidgetCenter.shared.reloadTimelines(ofKind: WidgetNutritionSnapshot.kind)
             }
         } catch {
